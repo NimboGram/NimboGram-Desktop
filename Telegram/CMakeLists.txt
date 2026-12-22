@@ -1975,6 +1975,7 @@ PRIVATE
     nimbo/nimbo_ghost.h
     nimbo/nimbo_kept.cpp
     nimbo/nimbo_kept.h
+    nimbo/nimbo_plus.cpp
     nimbo/nimbo_plus.h
     nimbo/nimbo_select.cpp
     nimbo/nimbo_select.h
@@ -2984,14 +2985,6 @@ PRIVATE
     tray.cpp
     tray.h
 )
-
-# The private part of NimboGram Plus is kept outside of the repository.
-get_filename_component(nimbo_plus_private "${CMAKE_SOURCE_DIR}/../../../NimboPlus/client-code/windows/nimbo_plus.cpp" ABSOLUTE)
-if (EXISTS "${nimbo_plus_private}")
-    target_sources(Telegram PRIVATE "${nimbo_plus_private}")
-else()
-    target_sources(Telegram PRIVATE "${src_loc}/nimbo/nimbo_plus_stub.cpp")
-endif()
 
 if (APPLE)
     nice_target_sources(Telegram ${src_loc}

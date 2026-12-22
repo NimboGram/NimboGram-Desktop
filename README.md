@@ -26,7 +26,7 @@ NimboGram: неофициальный клиент Telegram на основе о
 
 ### NimboGram Plus
 
-Подписка Plus пока не работает, она появится скоро. Её код закрыт: вместо него в репозитории заглушка, поэтому сборка из этих исходников идёт без Plus.
+Подписка Plus пока не работает, она появится скоро.
 
 ### Как установить
 
@@ -68,7 +68,7 @@ Everything is in Settings → NimboGram.
 
 ### NimboGram Plus
 
-The Plus subscription does not work yet, it is coming soon. Its code is closed: the repository has a placeholder instead, so a build from this source comes without Plus.
+The Plus subscription does not work yet, it is coming soon.
 
 ### How to install
 
