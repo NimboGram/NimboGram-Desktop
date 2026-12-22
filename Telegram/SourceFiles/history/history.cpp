@@ -67,6 +67,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "main/main_session.h"
 #include "mainwidget.h"
 #include "mainwindow.h"
+#include "nimbo/nimbo_ghost.h"
+#include "nimbo/nimbo_kept.h"
 #include "payments/payments_checkout_process.h"
 #include "spellcheck/spellcheck_types.h"
 #include "storage/localstorage.h"
@@ -626,11 +628,13 @@ not_null<HistoryItem*> History::createItem(
 		if (result->needsUpdateForVideoQualities(message)) {
 			owner().updateEditedMessage(message);
 		}
+		Nimbo::RememberMessage(result, message);
 		return result;
 	}
 	const auto result = message.match([&](const auto &data) {
 		return makeMessage(id, data, localFlags);
 	});
+	Nimbo::RememberMessage(result, message);
 	if (newMessage && result->out() && result->isRegular()) {
 		session().topPeers().increment(peer, result->date());
 		if (result->starsPaid()) {
@@ -1908,6 +1912,11 @@ void History::addEdgesToSharedMedia() {
 }
 
 void History::addOlderSlice(const QVector<MTPMessage> &slice) {
+	const auto kept = gsl::finally([&] {
+		for (const auto &item : Nimbo::KeptWithoutView(this)) {
+			insertMessageToBlocks(item);
+		}
+	});
 	if (slice.isEmpty()) {
 		_loadedAtTop = true;
 		checkLocalMessages();
@@ -1982,6 +1991,9 @@ void History::addNewerSlice(const QVector<MTPMessage> &slice) {
 
 	if (!wasLoadedAtBottom) {
 		checkAddAllToUnreadMentions();
+	}
+	for (const auto &item : Nimbo::KeptWithoutView(this)) {
+		insertMessageToBlocks(item);
 	}
 
 	checkLocalMessages();
@@ -2324,6 +2336,7 @@ void History::inboxRead(not_null<const HistoryItem*> wasRead) {
 }
 
 void History::outboxRead(MsgId upTo) {
+	Nimbo::RememberRead(&session(), peer->id, upTo);
 	setOutboxReadTill(upTo);
 	if (const auto last = chatListMessage()) {
 		if (last->out() && last->isRegular() && last->id <= upTo) {
@@ -3560,6 +3573,10 @@ void History::applyDialog(
 		data.vread_inbox_max_id().v,
 		data.vread_outbox_max_id().v);
 	applyDialogTopMessage(data.vtop_message().v);
+	Nimbo::RestoreHiddenRead(
+		this,
+		data.vread_inbox_max_id().v,
+		data.vtop_message().v);
 	setUnreadMark(data.is_unread_mark());
 	peer->setSpamMarked(data.is_spam());
 	unreadMentions().setCount(data.vunread_mentions_count().v);

@@ -17,6 +17,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "dialogs/suggestions/suggestion.h"
 #include "dialogs/ui/dialogs_top_bar_suggestion_content.h"
 #include "main/main_session.h"
+#include "nimbo/nimbo_settings.h"
 #include "mainwindow.h"
 #include "ui/wrap/slide_wrap.h"
 #include "ui/ui_utility.h"
@@ -251,6 +252,8 @@ rpl::producer<Ui::SlideWrap<Ui::RpWidget>*> TopBarSuggestionValue(
 			session->promoSuggestions().value(),
 			session->api().authorizations().unreviewedChanges(),
 			Data::AmPremiumValue(session) | rpl::skip(1) | rpl::to_empty,
+			Nimbo::GetSettings().hidePremium.changes() | rpl::to_empty,
+			Nimbo::GetSettings().hideGifts.changes() | rpl::to_empty,
 			session->giftAuctions().hasActiveChanges() | rpl::to_empty
 		) | rpl::on_next([=] {
 			processCurrentSuggestion(processCurrentSuggestion);

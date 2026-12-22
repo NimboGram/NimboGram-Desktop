@@ -31,6 +31,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "history/history_item.h"
 #include "lang/lang_keys.h"
 #include "main/main_session.h"
+#include "nimbo/nimbo_settings.h"
 #include "mainwidget.h"
 #include "mainwindow.h"
 #include "payments/ui/payments_reaction_box.h"
@@ -623,7 +624,8 @@ bool PeerListStories::handleClick(not_null<PeerData*> peer) {
 	if (point && point->x() < st.photoPosition.x() + st.photoSize) {
 		if (const auto window = peer->session().tryResolveWindow()) {
 			if (const auto user = peer->asUser()) {
-				if (user->hasActiveStories()) {
+				if (user->hasActiveStories()
+					&& !Nimbo::GetSettings().hideStories.current()) {
 					window->openPeerStories(peer->id);
 					return true;
 				}
@@ -651,6 +653,15 @@ void PeerListStories::prepare(not_null<PeerListDelegate*> delegate) {
 		}
 	}, _lifetime);
 
+	Nimbo::GetSettings().hideStories.changes() | rpl::on_next([=] {
+		const auto count = _delegate->peerListFullRowsCount();
+		for (auto i = 0; i != count; ++i) {
+			const auto row = _delegate->peerListRowAt(i);
+			process(row);
+			_delegate->peerListUpdateRow(row);
+		}
+	}, _lifetime);
+
 	const auto stories = &_session->data().stories();
 	stories->sourceChanged() | rpl::on_next([=](PeerId id) {
 		const auto source = stories->source(id);
@@ -669,6 +680,9 @@ void PeerListStories::applyForRow(
 		not_null<PeerListRow*> row,
 		Counts counts,
 		bool force) {
+	if (Nimbo::GetSettings().hideStories.current()) {
+		counts = {};
+	}
 	auto &existing = _counts[row->id()];
 	if (!force && existing == counts) {
 		return;

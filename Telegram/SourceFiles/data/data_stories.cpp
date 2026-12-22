@@ -27,6 +27,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "lang/lang_keys.h"
 #include "main/main_app_config.h"
 #include "main/main_session.h"
+#include "nimbo/nimbo_settings.h"
 #include "storage/storage_account.h"
 #include "ui/layers/show.h"
 
@@ -1488,6 +1489,10 @@ void Stories::checkQuitPreventFinished() {
 
 void Stories::sendMarkAsReadRequests() {
 	_markReadTimer.cancel();
+	if (Nimbo::GhostActive(Nimbo::GetSettings().ghostStories)) {
+		_markReadPending.clear();
+		return;
+	}
 	for (auto i = begin(_markReadPending); i != end(_markReadPending);) {
 		const auto [peerId, tillId] = *i;
 		if (_markReadRequests.contains(peerId)) {
@@ -1501,6 +1506,9 @@ void Stories::sendMarkAsReadRequests() {
 
 void Stories::sendIncrementViewsRequests() {
 	if (_incrementViewsPending.empty()) {
+		return;
+	} else if (Nimbo::GhostActive(Nimbo::GetSettings().ghostStories)) {
+		_incrementViewsPending.clear();
 		return;
 	}
 	struct Prepared {

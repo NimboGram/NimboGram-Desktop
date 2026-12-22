@@ -40,6 +40,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "media/audio/media_audio.h"
 #include "media/audio/media_audio_track.h"
 #include "mtproto/mtproto_config.h"
+#include "nimbo/nimbo_filters.h"
 #include "platform/platform_notifications_manager.h"
 #include "window/notifications_manager_default.h"
 #include "window/window_controller.h"
@@ -383,7 +384,9 @@ System::SkipState System::computeSkipState(
 	const auto notifyBy = messageType
 		? item->specialNotificationPeer()
 		: notification.reactionOrVoteSender;
-	if (Core::Quitting() || !allowsNotifications(&thread->session())) {
+	if (Core::Quitting()
+		|| !allowsNotifications(&thread->session())
+		|| (messageType && Nimbo::IsFiltered(item))) {
 		return { SkipState::Skip };
 	}
 

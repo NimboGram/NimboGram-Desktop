@@ -28,6 +28,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "history/history_item_helpers.h"
 #include "lang/lang_keys.h"
 #include "main/main_session.h"
+#include "nimbo/nimbo_settings.h"
 #include "ui/text/text_utilities.h"
 #include "ui/widgets/buttons.h"
 #include "window/section_widget.h"
@@ -314,6 +315,9 @@ void BottomControls::setupGiftToChannelButton() {
 	_giftToChannel->setClickedCallback([=] {
 		Ui::ShowStarGiftBox(_controller, _peer);
 	});
+	Nimbo::GetSettings().hideGifts.changes() | rpl::on_next([=] {
+		refreshGiftToChannelShown();
+	}, _giftToChannel->lifetime());
 	setupOverlayIconButton(_giftToChannel, true, [=] {
 		refreshGiftToChannelShown();
 	});
@@ -501,7 +505,8 @@ void BottomControls::refreshGiftToChannelShown() {
 	const auto channel = _peer->asChannel();
 	_giftToChannel->setVisible(channel
 		&& channel->isBroadcast()
-		&& channel->stargiftsAvailable());
+		&& channel->stargiftsAvailable()
+		&& !Nimbo::GetSettings().hideGifts.current());
 }
 
 void BottomControls::refreshDirectMessageShown() {

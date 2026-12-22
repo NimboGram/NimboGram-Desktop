@@ -25,6 +25,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "lang/lang_keys.h"
 #include "main/main_app_config.h"
 #include "main/main_session.h"
+#include "nimbo/nimbo_settings.h"
 #include "media/stories/media_stories_post.h"
 #include "media/stories/media_stories_stealth.h"
 #include "ui/dynamic_image.h"
@@ -66,6 +67,9 @@ State::State(not_null<Data::Stories*> data, Data::StorySourcesList list)
 }
 
 Content State::next() {
+	if (Nimbo::GetSettings().hideStories.current()) {
+		return {};
+	}
 	const auto &sources = _data->sources(_list);
 	auto result = Content{ .total = int(sources.size()) };
 	result.elements.reserve(sources.size());
@@ -182,7 +186,8 @@ rpl::producer<Content> ContentForSession(
 			stories->sourcesChanged(list),
 			session->api().stories().uploadsChanges(),
 			session->appConfig().refreshed(),
-			stories->viewedSelfTillChanged()
+			stories->viewedSelfTillChanged(),
+			Nimbo::GetSettings().hideStories.changes() | rpl::to_empty
 		)) | rpl::on_next([=] {
 			consumer.put_next(state->next());
 		}, result);

@@ -23,6 +23,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "history/history_item.h"
 #include "lang/lang_keys.h"
 #include "main/main_session.h"
+#include "nimbo/nimbo_settings.h"
 #include "storage/file_download.h" // kMaxFileInMemory
 #include "ui/text/text_utilities.h"
 #include "ui/color_int_conversion.h"
@@ -504,7 +505,9 @@ bool Story::canDownloadIfPremium() const {
 
 bool Story::canDownloadChecked() const {
 	return _peer->isSelf()
-		|| (canDownloadIfPremium() && _peer->session().premium());
+		|| (canDownloadIfPremium()
+			&& (_peer->session().premium()
+				|| Nimbo::GetSettings().localPremium.current()));
 }
 
 bool Story::canShare() const {

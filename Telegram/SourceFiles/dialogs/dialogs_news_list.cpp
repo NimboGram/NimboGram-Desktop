@@ -40,6 +40,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "history/history_item_helpers.h"
 #include "lang/lang_keys.h"
 #include "main/main_session.h"
+#include "nimbo/nimbo_settings.h"
 #include "mainwindow.h"
 #include "mtproto/mtproto_response.h"
 #include "settings/sections/settings_news.h"
@@ -199,6 +200,15 @@ NewsList::NewsList(
 	_controller->session().data().sessionDataAboutToBeCleared(
 	) | rpl::on_next([=] {
 		clearData();
+	}, lifetime());
+
+	Nimbo::GetSettings().hideAds.changes(
+	) | rpl::on_next([=](bool hide) {
+		if (!hide && _feed) {
+			requestAds();
+		} else if (_ads) {
+			mutate([&] { _ads = nullptr; });
+		}
 	}, lifetime());
 }
 
@@ -1253,8 +1263,12 @@ void NewsList::resetData() {
 }
 
 void NewsList::requestAds() {
+	if (Nimbo::GetSettings().hideAds.current()) {
+		return;
+	}
 	_feed->requestAds([=](Data::SponsoredForNews &&batch) {
-		if (batch.list.empty() && !_ads) {
+		if ((batch.list.empty() && !_ads)
+			|| Nimbo::GetSettings().hideAds.current()) {
 			return;
 		}
 		mutate([&] {

@@ -34,6 +34,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "history/history_item_helpers.h"
 #include "iv/iv_rich_page.h"
 #include "main/main_session.h"
+#include "nimbo/nimbo_ghost.h"
+#include "nimbo/nimbo_kept.h"
 #include "window/notifications_manager.h"
 
 namespace Data {
@@ -753,6 +755,14 @@ void Histories::sendReadRequests() {
 void Histories::sendReadRequest(not_null<History*> history, State &state) {
 	Expects(state.willReadTill > state.sentReadTill);
 
+	if (Nimbo::HideRead(history)) {
+		const auto tillId = base::take(state.willReadTill);
+		state.willReadWhen = 0;
+		Nimbo::KeepHiddenRead(history, MsgId(), PeerId(), tillId);
+		history->setInboxReadTill(tillId);
+		history->validateMonoAndForumUnread(tillId);
+		return;
+	}
 	const auto tillId = state.sentReadTill = base::take(state.willReadTill);
 	state.willReadWhen = 0;
 	state.sentReadDone = false;
@@ -1024,7 +1034,9 @@ void Histories::deleteMessages(const MessageIdsList &ids, bool revoke) {
 				continue;
 			}
 			remove.push_back(item);
-			if (item->isRegular()) {
+			if (Nimbo::IsKeptDeleted(item)) {
+				Nimbo::ForgetKept(item);
+			} else if (item->isRegular()) {
 				history->rememberDeletedMessage(itemId.msg);
 				idsByPeer[history].push_back(MTP_int(itemId.msg));
 			}
@@ -1227,6 +1239,7 @@ int Histories::sendPreparedMessage(
 			}).afterRequest(
 				history->sendRequestId
 			).send();
+			Nimbo::GoOffline(session);
 			return history->sendRequestId;
 		});
 	});

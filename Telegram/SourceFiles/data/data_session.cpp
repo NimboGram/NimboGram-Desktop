@@ -85,6 +85,9 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "media/audio/media_audio.h"
 #include "media/player/media_player_instance.h" // instance()->play()
 #include "mtproto/mtproto_config.h"
+#include "nimbo/nimbo_filters.h"
+#include "nimbo/nimbo_kept.h"
+#include "nimbo/nimbo_settings.h"
 #include "passport/passport_form_controller.h"
 #include "spellcheck/spellcheck_highlight_syntax.h"
 #include "storage/storage_account.h"
@@ -447,6 +450,16 @@ Session::Session(not_null<Main::Session*> session)
 		}
 	}, _lifetime);
 
+	Nimbo::GetSettings().filters.changes(
+	) | rpl::on_next([=] {
+		auto loaded = std::vector<not_null<const HistoryItem*>>();
+		loaded.reserve(_views.size());
+		for (const auto &[item, views] : _views) {
+			loaded.push_back(item);
+		}
+		Nimbo::RefreshFiltered(this, loaded);
+	}, _lifetime);
+
 	_reactions->myTagRenamed(
 	) | rpl::on_next([=](const ReactionId &id) {
 		const auto i = _viewsByTag.find(id);
@@ -469,6 +482,17 @@ Session::Session(not_null<Main::Session*> session)
 			_session
 		) | rpl::on_next([=] {
 			requestVoiceMessagesResize();
+		}, _lifetime);
+
+		Nimbo::GetSettings().hideSimilar.changes() | rpl::on_next([=] {
+			enumerateBroadcasts([&](not_null<ChannelData*> channel) {
+				const auto history = historyLoaded(channel);
+				if (const auto item = history
+					? history->joinedMessageInstance()
+					: nullptr) {
+					requestItemResize(item);
+				}
+			});
 		}, _lifetime);
 
 		_stories->loadMore(Data::StorySourcesList::NotHidden);
@@ -3167,6 +3191,7 @@ void Session::updateEditedMessage(const MTPMessage &data) {
 		Reactions::CheckUnknownForUnread(this, data);
 		return;
 	}
+	Nimbo::RememberEdit(existing, data);
 	if (existing->isLocalUpdateMedia() && data.type() == mtpc_message) {
 		updateExistingMessage(data.c_message());
 	}
@@ -3452,6 +3477,9 @@ void Session::processMessagesDeleted(
 	for (const auto &messageId : data) {
 		const auto i = list ? list->find(messageId.v) : Messages::iterator();
 		if (list && i != list->end()) {
+			if (Nimbo::KeepDeleted(i->second)) {
+				continue;
+			}
 			const auto history = i->second->history();
 			history->rememberDeletedMessage(messageId.v);
 			toDestroy.push_back(i->second);
@@ -3479,6 +3507,9 @@ void Session::processNonChannelMessagesDeleted(const QVector<MTPint> &data) {
 	auto historiesToCheck = base::flat_set<not_null<History*>>();
 	for (const auto &messageId : data) {
 		if (const auto item = nonChannelMessage(messageId.v)) {
+			if (Nimbo::KeepDeleted(item)) {
+				continue;
+			}
 			const auto history = item->history();
 			toDestroy.push_back(item);
 			historiesToCheck.emplace(history);

@@ -197,7 +197,7 @@ Credits::Credits(
 
 	controller->session().premiumPossibleValue(
 	) | rpl::on_next([=](bool premiumPossible) {
-		if (!premiumPossible) {
+		if (!premiumPossible && !controller->session().premiumCanBuy()) {
 			_showBack.fire({});
 		}
 	}, lifetime());

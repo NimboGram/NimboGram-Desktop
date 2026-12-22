@@ -20,6 +20,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "lang/lang_keys.h"
 #include "lang/lang_text_entity.h"
 #include "main/main_session.h"
+#include "nimbo/nimbo_filters.h"
+#include "nimbo/nimbo_settings.h"
 #include "ui/effects/spoiler_mess.h"
 #include "ui/text/custom_emoji_helper.h"
 #include "ui/text/text_options.h"
@@ -193,7 +195,11 @@ void MessageView::prepare(
 	options.existing = &_imagesCache;
 	options.ignoreTopic = true;
 	options.spoilerLoginCode = true;
-	auto preview = item->toPreview(options);
+	auto preview = Nimbo::IsFiltered(item)
+		? ItemPreview{
+			.text = { Nimbo::Tr(u"Hidden by filter"_q, u"Скрыто фильтром"_q) },
+		}
+		: item->toPreview(options);
 	_leftIcon = (preview.icon == ItemPreview::Icon::ForwardedMessage)
 		? &st::dialogsMiniForward
 		: (preview.icon == ItemPreview::Icon::ReplyToStory)

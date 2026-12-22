@@ -71,6 +71,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "mtproto/mtproto_dc_options.h"
 #include "mtproto/mtproto_config.h"
 #include "mtproto/web_proxy/web_proxy_transport.h"
+#include "nimbo/nimbo_settings.h"
+#include "nimbo/nimbo_update.h"
 #include "speech/speech_catalog.h"
 #include "media/audio/media_audio_track.h"
 #include "media/player/media_player_instance.h"
@@ -224,6 +226,12 @@ Application::Application()
 		if (session && !UpdaterDisabled()) { // #TODO multi someSessionValue
 			UpdateChecker().setMtproto(session);
 		}
+		Nimbo::CheckChannels(session);
+	}, _lifetime);
+
+	Nimbo::GetSettings().darkIcon.changes() | rpl::on_next([=] {
+		refreshApplicationIcon();
+		_domain->notifyUnreadBadgeChanged();
 	}, _lifetime);
 
 	MTP::WebProxy::Transport::StateChanges(
@@ -503,10 +511,7 @@ void Application::run() {
 }
 
 void Application::autoRegisterUrlScheme() {
-	if (!OptionSkipUrlSchemeRegister.value()
-		&& Test::AllowAutomaticUrlRegistration()) {
-		InvokeQueued(this, [] { RegisterUrlScheme(); });
-	}
+	// NimboGram doesn't take tg:// links from the installed Telegram.
 }
 
 void Application::showAccount(not_null<Main::Account*> account) {

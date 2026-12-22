@@ -66,7 +66,11 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "main/main_session_settings.h"
 #include "mainwidget.h"
 #include "mainwindow.h"
+#include "nimbo/nimbo_settings.h"
+#include "nimbo/nimbo_update.h"
 #include "media/stories/media_stories_post.h"
+#include "nimbo/nimbo_select.h"
+#include "nimbo/nimbo_sky.h"
 #include "storage/storage_account.h"
 #include "storage/storage_domain.h"
 #include "storage/storage_media_prepare.h"
@@ -224,7 +228,10 @@ Widget::Widget(
 	Layout layout)
 : Window::AbstractSectionWidget(parent, controller, nullptr)
 , _api(&controller->session().mtp())
-, _chooseByDragTimer([=] { _inner->chooseRow(); })
+, _chooseByDragTimer([=] {
+	_inner->chatSelection().clear();
+	_inner->chooseRow();
+})
 , _layout(layout)
 , _narrowWidth(st::defaultDialogRow.padding.left()
 	+ st::defaultDialogRow.photoSize
@@ -307,6 +314,16 @@ Widget::Widget(
 				_openedFolderOrForum.value() | rpl::filter([](bool open) {
 					return open;
 				}) | rpl::to_empty));
+	}
+	_inner->chatSelection().setupBar(this, _scroll.data());
+	Nimbo::SetupHaloAnimation(_inner);
+	if (_layout != Layout::Child) {
+		_nimboSky = Nimbo::CreateSky(this, controller);
+		Nimbo::GetSettings().sky.changes() | rpl::on_next([=](bool shown) {
+			_nimboSky->setVisible(shown && !_showAnimation);
+			updateControlsGeometry();
+			update();
+		}, lifetime());
 	}
 	_scrollToTop->raise();
 	_lockUnlock->toggle(false, anim::type::instant);
@@ -507,6 +524,34 @@ Widget::Widget(
 		) | rpl::on_next([=] {
 			checkUpdateStatus();
 		}, lifetime());
+	} else if (_layout != Layout::Child) {
+		Nimbo::UpdateButtonText(
+		) | rpl::on_next([=](const QString &text) {
+			if (text.isEmpty() && !_updateTelegram) {
+				return;
+			}
+			_updateTelegram.destroy();
+			if (!text.isEmpty()) {
+				_updateTelegram.create(
+					this,
+					text,
+					st::dialogsUpdateButton,
+					st::dialogsInstallUpdate,
+					st::dialogsInstallUpdateOver,
+					true);
+				_updateTelegram->setVisible(!_showAnimation);
+				_updateTelegram->setClickedCallback([=] {
+					// The button is created again when its text changes.
+					crl::on_main(this, [=] {
+						Nimbo::UpdateButtonClicked(this->controller());
+					});
+				});
+				if (_connecting) {
+					_connecting->raise();
+				}
+			}
+			updateControlsGeometry();
+		}, lifetime());
 	}
 
 	_cancelSearch->setClickedCallback([=] {
@@ -552,6 +597,11 @@ Widget::Widget(
 		lockUnlock,
 		&st::popupMenuWithIcons,
 		std::move(fillPasscodeMenu));
+
+	Nimbo::GetSettings().hideStories.changes() | rpl::on_next([=] {
+		updateStoriesVisibility();
+		_inner->update();
+	}, lifetime());
 
 	setupMainMenuToggle();
 	setupShortcuts();
@@ -933,6 +983,7 @@ void Widget::chosenRow(const ChosenRow &row) {
 	} else if (history
 		&& row.userpicClick
 		&& (row.message.fullId.msg == ShowAtUnreadMsgId)
+		&& !Nimbo::GetSettings().hideStories.current()
 		&& history->peer->hasActiveStories()
 		&& !history->peer->isSelf()) {
 		controller()->openPeerStories(history->peer->id);
@@ -1901,6 +1952,9 @@ void Widget::updateControlsVisibility(bool fast) {
 	}
 	_searchControls->setVisible(
 		!_openedFolder && !_openedForum && !_openedCommunity);
+	if (_nimboSky) {
+		_nimboSky->setVisible(Nimbo::GetSettings().sky.current());
+	}
 	if (_moreChatsBar) {
 		_moreChatsBar->show();
 	}
@@ -2116,6 +2170,7 @@ void Widget::updateSuggestions(anim::type animated) {
 		updateControlsVisibility();
 		_scroll->show();
 	} else if (suggest && !_suggestions) {
+		_inner->chatSelection().clear();
 		_hidingSuggestions.clear();
 		const auto tabsOnly = (_inner->state() != WidgetState::Default);
 		if (animated == anim::type::normal && !tabsOnly) {
@@ -2962,6 +3017,9 @@ void Widget::startSlideAnimation(
 		_stories->setToggledHidden(true, false);
 	}
 	_searchControls->hide();
+	if (_nimboSky) {
+		_nimboSky->hide();
+	}
 	if (_subsectionTopBar) {
 		_subsectionTopBar->hide();
 	}
@@ -4687,7 +4745,10 @@ void Widget::updateControlsGeometry() {
 	if (width() < _narrowWidth) {
 		return;
 	}
-	auto filterAreaTop = 0;
+	auto filterAreaTop = _nimboSky ? Nimbo::SkyHeight() : 0;
+	if (_nimboSky) {
+		_nimboSky->setGeometry(0, 0, width(), Nimbo::SkyHeight());
+	}
 
 	const auto ratiow = anim::interpolate(
 		width(),
@@ -4767,7 +4828,7 @@ void Widget::updateControlsGeometry() {
 				narrowRatio)
 			: (filterLeft + filterWidth);
 		_stories->setLayoutConstraints(
-			{ storiesLeft, filterTop + added },
+			{ storiesLeft, filterAreaTop + filterTop + added },
 			inFolderTitle ? style::al_left : style::al_right,
 			{ 0, expandedStoriesTop, barw, st::dialogsStoriesFull.height });
 	}

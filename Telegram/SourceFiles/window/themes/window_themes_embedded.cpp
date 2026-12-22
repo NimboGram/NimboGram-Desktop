@@ -9,6 +9,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 #include "base/platform/base_platform_info.h"
 #include "core/application.h"
+#include "nimbo/nimbo_settings.h"
 #include "core/core_settings.h"
 #include "data/data_wall_paper.h"
 #include "lang/lang_keys.h"
@@ -24,7 +25,7 @@ namespace Window {
 namespace Theme {
 namespace {
 
-constexpr auto kMaxAccentColors = 4;
+constexpr auto kMaxAccentColors = 6;
 constexpr auto kDayBaseFile = ":/gui/day-custom-base.tdesktop-theme"_cs;
 constexpr auto kNightBaseFile = ":/gui/night-custom-base.tdesktop-theme"_cs;
 
@@ -235,6 +236,7 @@ style::colorizer ColorizerFrom(
 		result.lightnessMax = 160;
 		break;
 	case EmbeddedType::DayBlue:
+	case EmbeddedType::NimboDawn:
 		result.lightnessMax = 160;
 		break;
 	case EmbeddedType::Night:
@@ -251,6 +253,14 @@ style::colorizer ColorizerFrom(
 			{ qstr("historyFileOutIconFgSelected"), Pair{ cColor("58abf3"), cColor("2e70a5") } }, // msgFileOutBgSelected, msgOutBgSelected
 			{ qstr("historyFileOutRadialFg"), Pair{ cColor("4c9ce2"), cColor("2b5278") } }, // msgFileOutBg, msgOutBg
 			{ qstr("historyFileOutRadialFgSelected"), Pair{ cColor("58abf3"), cColor("2e70a5") } }, // msgFileOutBgSelected, msgOutBgSelected
+		} };
+		result.lightnessMin = 64;
+		break;
+	case EmbeddedType::NimboNight:
+		result.keepContrast = base::flat_map<QLatin1String, Pair>{ {
+			{ qstr("activeButtonFg"), Pair{ cColor("ff8a3d"), cColor("14101f") } }, // activeButtonBg, windowBg
+			{ qstr("profileVerifiedCheckFg"), Pair{ cColor("ff8a3d"), cColor("14101f") } }, // profileVerifiedCheckBg, windowBg
+			{ qstr("overviewCheckFgActive"), Pair{ cColor("ff8a3d"), cColor("14101f") } }, // overviewCheckBgActive
 		} };
 		result.lightnessMin = 64;
 		break;
@@ -349,7 +359,34 @@ std::vector<EmbeddedScheme> EmbeddedThemes() {
 	const auto name = [](auto key) {
 		return rpl::deferred([=] { return key(); });
 	};
+	const auto own = [](QString english, QString russian) {
+		return rpl::deferred([=] {
+			return rpl::single(Nimbo::Tr(english, russian));
+		});
+	};
 	return {
+		EmbeddedScheme{
+			EmbeddedType::NimboDawn,
+			qColor("ffeadc"),
+			qColor("ffd0b0"),
+			qColor("ffffff"),
+			qColor("ffd0b0"),
+			qColor("ffffff"),
+			own(u"Dawn"_q, u"Рассвет"_q),
+			":/gui/nimbo-dawn.tdesktop-theme",
+			qColor("ff8a3d")
+		},
+		EmbeddedScheme{
+			EmbeddedType::NimboNight,
+			qColor("14101f"),
+			qColor("5e3a46"),
+			qColor("2e1f2c"),
+			qColor("5e3a46"),
+			qColor("ff8a3d"),
+			own(u"Night"_q, u"Ночь"_q),
+			":/gui/nimbo-night.tdesktop-theme",
+			qColor("ff8a3d")
+		},
 		EmbeddedScheme{
 			EmbeddedType::Default,
 			qColor("9bd494"),
@@ -402,6 +439,7 @@ std::vector<QColor> DefaultAccentColors(EmbeddedType type) {
 		return style::ColorFromHex(hex);
 	};
 	switch (type) {
+	case EmbeddedType::NimboDawn:
 	case EmbeddedType::DayBlue:
 		return {
 			qColor("45bce7"),
@@ -435,6 +473,7 @@ std::vector<QColor> DefaultAccentColors(EmbeddedType type) {
 			qColor("697b97"),
 			qColor("9b834b"),
 		};
+	case EmbeddedType::NimboNight:
 	case EmbeddedType::NightGreen:
 		return {
 			qColor("60a8e7"),
@@ -751,6 +790,8 @@ bool AccentColors::setFromSerialized(const QByteArray &serialized) {
 		case EmbeddedType::DayBlue:
 		case EmbeddedType::Night:
 		case EmbeddedType::NightGreen:
+		case EmbeddedType::NimboDawn:
+		case EmbeddedType::NimboNight:
 			data.emplace(uncheckedType, color);
 			break;
 		default:

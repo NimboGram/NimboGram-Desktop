@@ -52,7 +52,8 @@ namespace Theme {
 namespace {
 
 constexpr auto kBackgroundSizeLimit = 25 * 1024 * 1024;
-constexpr auto kNightThemeFile = ":/gui/night.tdesktop-theme"_cs;
+constexpr auto kNightThemeFile = ":/gui/nimbo-night.tdesktop-theme"_cs;
+constexpr auto kDayThemeFile = ":/gui/nimbo-dawn.tdesktop-theme"_cs;
 constexpr auto kDarkValueThreshold = 0.5;
 
 struct Applying {
@@ -1191,8 +1192,8 @@ bool ChatBackground::isNonDefaultThemeOrBackground() {
 	return nightMode()
 		? (_themeObject.pathAbsolute != NightThemePath()
 			|| !Data::IsThemeWallPaper(_paper))
-		: (!_themeObject.pathAbsolute.isEmpty()
-			|| !Data::IsDefaultWallPaper(_paper));
+		: (_themeObject.pathAbsolute != DayThemePath()
+			|| !Data::IsThemeWallPaper(_paper));
 }
 
 bool ChatBackground::isNonDefaultBackground() {
@@ -1286,7 +1287,7 @@ void ChatBackground::reapplyWithNightMode(
 	if (!alreadyOnDisk) {
 		path = themePath
 			? *themePath
-			: (newNightMode ? NightThemePath() : QString());
+			: (newNightMode ? NightThemePath() : DayThemePath());
 		ApplyDefaultWithPath(path);
 	}
 
@@ -1479,6 +1480,17 @@ QString NightThemePath() {
 	return kNightThemeFile.utf16();
 }
 
+QString DayThemePath() {
+	return kDayThemeFile.utf16();
+}
+
+bool InitializeDefaultDay() {
+	auto saved = Saved();
+	saved.object.pathAbsolute = saved.object.pathRelative = DayThemePath();
+	saved.object.content = readThemeContent(DayThemePath());
+	return Initialize(std::move(saved));
+}
+
 bool IsNonDefaultBackground() {
 	return Background()->isNonDefaultBackground();
 }
@@ -1536,7 +1548,7 @@ void ToggleNightModeWithConfirmation(
 
 void ResetToSomeDefault() {
 	Background()->reapplyWithNightMode(
-		IsNightMode() ? NightThemePath() : QString(),
+		IsNightMode() ? NightThemePath() : DayThemePath(),
 		IsNightMode());
 }
 

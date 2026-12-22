@@ -17,6 +17,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "lang/lang_instance.h"
 #include "lang/lang_keys.h"
 #include "main/main_session.h"
+#include "nimbo/nimbo_settings.h"
 #include "mainwidget.h"
 #include "platform/platform_translate_provider.h"
 #include "settings/settings_common.h"
@@ -1612,7 +1613,10 @@ void LanguageBox::setupTop(not_null<Ui::VerticalLayout*> container) {
 	}
 
 	using namespace rpl::mappers;
-	auto premium = Data::AmPremiumValue(&_controller->session());
+	auto premium = rpl::combine(
+		Data::AmPremiumValue(&_controller->session()),
+		Nimbo::GetSettings().localPremium.value(),
+		_1 || _2);
 	const auto translateChat = container->add(object_ptr<Ui::SettingsButton>(
 		container,
 		tr::lng_translate_settings_chat(),
@@ -1630,7 +1634,8 @@ void LanguageBox::setupTop(not_null<Ui::VerticalLayout*> container) {
 
 	translateChat->toggledValue(
 	) | rpl::filter([=](bool checked) {
-		const auto premium = _controller->session().premium();
+		const auto premium = _controller->session().premium()
+			|| Nimbo::GetSettings().localPremium.current();
 		if (checked && !premium) {
 			ShowPremiumPreviewToBuy(
 				_controller,

@@ -108,6 +108,10 @@ void AddPreviewValue(
 
 } // namespace
 
+QString SectionMeta::currentTitle() const {
+	return customTitle ? customTitle() : (*title)(tr::now);
+}
+
 BuildHelper::BuildHelper(
 	SectionMeta &&meta,
 	FnMut<void(SectionBuilder&)> method)
@@ -247,7 +251,7 @@ std::vector<SearchEntry> SearchRegistry::collectAll(
 	for (const auto &[sectionId, meta] : _sections) {
 		if (meta->parentId) {
 			result.push_back({
-				.title = (*meta->title)(tr::now),
+				.title = meta->currentTitle(),
 				.section = sectionId,
 				.icon = { meta->icon },
 			});
@@ -262,7 +266,7 @@ std::vector<SearchEntry> SearchRegistry::collectAll(
 
 QString SearchRegistry::sectionTitle(Type sectionId) const {
 	const auto it = _sections.find(sectionId);
-	return (it != _sections.end()) ? (*it->second->title)(tr::now) : QString();
+	return (it != _sections.end()) ? it->second->currentTitle() : QString();
 }
 
 QString SearchRegistry::sectionPath(Type sectionId, bool parentsOnly) const {
@@ -282,7 +286,7 @@ QString SearchRegistry::sectionPath(Type sectionId, bool parentsOnly) const {
 }
 
 QString BuildHelper::title() const {
-	return (*_meta.title)(tr::now);
+	return _meta.currentTitle();
 }
 
 std::vector<SearchEntry> BuildHelper::index(

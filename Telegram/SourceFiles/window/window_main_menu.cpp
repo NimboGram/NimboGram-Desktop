@@ -36,6 +36,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "main/main_domain.h"
 #include "main/main_session.h"
 #include "main/main_session_settings.h"
+#include "nimbo/nimbo_ghost.h"
+#include "nimbo/nimbo_settings.h"
 #include "settings/sections/settings_advanced.h"
 #include "settings/sections/settings_calls.h"
 #include "settings/sections/settings_information.h"
@@ -384,7 +386,7 @@ MainMenu::MainMenu(
 	parentResized();
 
 	_telegram->setMarkedText(tr::link(
-		u"Telegram Desktop"_q,
+		u"NimboGram"_q,
 		u"https://desktop.telegram.org"_q));
 	_telegram->setLinksTrusted();
 	// The canary version is too long for the "Version {version}" form.
@@ -814,6 +816,17 @@ void MainMenu::setupMenu() {
 	)->setClickedCallback([=] {
 		controller->showSettings();
 	});
+
+	const auto ghost = addAction(
+		rpl::single(Nimbo::Tr(u"Ghost mode"_q, u"Режим призрака"_q)),
+		{ &st::menuIconStealth }
+	)->toggleOn(Nimbo::GetSettings().ghost.value());
+	ghost->toggledChanges(
+	) | rpl::filter([](bool enabled) {
+		return (enabled != Nimbo::GetSettings().ghost.current());
+	}) | rpl::on_next([=] {
+		Nimbo::ToggleGhost(controller);
+	}, ghost->lifetime());
 
 	_nightThemeToggle = addAction(
 		tr::lng_menu_night_mode(),

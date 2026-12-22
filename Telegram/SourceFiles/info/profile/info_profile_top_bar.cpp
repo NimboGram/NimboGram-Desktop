@@ -69,6 +69,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "lottie/lottie_animation.h"
 #include "lottie/lottie_multi_player.h"
 #include "main/main_session.h"
+#include "nimbo/nimbo_settings.h"
 #include "mainwindow.h"
 #include "media/stories/media_stories_post.h"
 #include "menu/menu_mute.h"
@@ -1453,7 +1454,8 @@ void TopBar::setupActions(not_null<Window::SessionController*> controller) {
 	if (chechMax()) {
 		return;
 	}
-	if (Ui::CanSendStarGiftTo(peer)) {
+	if (Ui::CanSendStarGiftTo(peer)
+		&& !Nimbo::GetSettings().hideGifts.current()) {
 		const auto giftButton = Ui::CreateChild<TopBarActionButton>(
 			this,
 			tr::lng_profile_action_short_gift(tr::now),

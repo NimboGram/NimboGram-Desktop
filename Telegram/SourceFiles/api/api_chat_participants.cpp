@@ -19,6 +19,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "data/data_user.h"
 #include "history/history.h"
 #include "main/main_session.h"
+#include "nimbo/nimbo_settings.h"
 #include "mtproto/mtproto_config.h"
 
 namespace Api {
@@ -983,6 +984,9 @@ void ChatParticipants::applyKicked(
 }
 
 void ChatParticipants::loadSimilarPeers(not_null<PeerData*> peer) {
+	if (Nimbo::GetSettings().hideSimilar.current()) {
+		return;
+	}
 	if (const auto i = _similar.find(peer); i != end(_similar)) {
 		if (i->second.requestId
 			|| !i->second.peers.more
@@ -1029,7 +1033,8 @@ void ChatParticipants::loadSimilarPeers(not_null<PeerData*> peer) {
 
 auto ChatParticipants::similar(not_null<PeerData*> peer)
 -> const Peers & {
-	const auto i = (peer->isBroadcast() || peer->isBot())
+	const auto shown = !Nimbo::GetSettings().hideSimilar.current();
+	const auto i = (shown && (peer->isBroadcast() || peer->isBot()))
 		? _similar.find(peer)
 		: end(_similar);
 	if (i != end(_similar)) {
@@ -1045,7 +1050,9 @@ auto ChatParticipants::similarLoaded() const
 }
 
 void ChatParticipants::loadRecommendations() {
-	if (_recommendationsLoaded.current() || _recommendations.requestId) {
+	if (_recommendationsLoaded.current()
+		|| _recommendations.requestId
+		|| Nimbo::GetSettings().hideSimilar.current()) {
 		return;
 	}
 	_recommendations.requestId = _api.request(
@@ -1062,7 +1069,10 @@ void ChatParticipants::loadRecommendations() {
 }
 
 const ChatParticipants::Peers &ChatParticipants::recommendations() const {
-	return _recommendations.peers;
+	static const auto empty = Peers();
+	return Nimbo::GetSettings().hideSimilar.current()
+		? empty
+		: _recommendations.peers;
 }
 
 rpl::producer<> ChatParticipants::recommendationsLoaded() const {

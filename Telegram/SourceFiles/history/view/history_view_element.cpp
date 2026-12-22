@@ -59,6 +59,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "lang/lang_keys.h"
 #include "main/main_app_config.h"
 #include "main/main_session.h"
+#include "nimbo/nimbo_filters.h"
 #include "payments/payments_reaction_process.h" // TryAddingPaidReaction.
 #include "spellcheck/spellcheck_highlight_syntax.h"
 #include "ui/chat/chat_style.h"
@@ -1655,7 +1656,8 @@ bool Element::isHiddenByGroup() const {
 }
 
 bool Element::isHidden() const {
-	return isHiddenByGroup();
+	return isHiddenByGroup()
+		|| (_context != Context::AdminLog && Nimbo::IsFiltered(data()));
 }
 
 void Element::overrideMedia(std::unique_ptr<Media> media) {
@@ -2391,6 +2393,12 @@ void Element::previousInBlocksChanged() {
 	recountThreadBarInBlocks();
 	recountDisplayDateInBlocks();
 	recountAttachToPreviousInBlocks();
+	if (isHidden()) {
+		// The date moves to the next message that is really shown.
+		if (const auto next = nextDisplayedInBlocks()) {
+			next->previousInBlocksChanged();
+		}
+	}
 }
 
 void Element::nextInBlocksRemoved() {

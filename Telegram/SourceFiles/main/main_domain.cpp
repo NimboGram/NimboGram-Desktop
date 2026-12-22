@@ -18,6 +18,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "export/export_settings.h"
 #include "main/main_account.h"
 #include "main/main_session.h"
+#include "nimbo/nimbo_settings.h"
 #include "mtproto/mtproto_config.h"
 #include "mtproto/mtproto_dc_options.h"
 #include "storage/localstorage.h"
@@ -424,8 +425,9 @@ void Domain::watchSession(not_null<Account*> account) {
 			scheduleUpdateUnreadBadge();
 		}, session->lifetime());
 
-		Data::AmPremiumValue(
-			session
+		rpl::merge(
+			Data::AmPremiumValue(session) | rpl::to_empty,
+			Nimbo::GetSettings().localPremium.changes() | rpl::to_empty
 		) | rpl::on_next([=] {
 			_lastMaxAccounts = maxAccounts();
 		}, session->lifetime());
@@ -632,6 +634,9 @@ void Domain::scheduleWriteAccounts() {
 }
 
 int Domain::maxAccounts() const {
+	if (Nimbo::GetSettings().localPremium.current()) {
+		return kPremiumMaxAccounts;
+	}
 	const auto premiumCount = ranges::count_if(accounts(), [](
 			const Main::Domain::AccountWithIndex &d) {
 		return d.account->sessionExists()

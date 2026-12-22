@@ -50,6 +50,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "main/main_app_config.h"
 #include "main/main_domain.h"
 #include "main/main_session_settings.h"
+#include "nimbo/nimbo_settings.h"
 #include "mtproto/mtproto_config.h"
 #include "settings/settings_faq_suggestions.h"
 #include "settings/settings_recent_searches.h"
@@ -373,11 +374,12 @@ bool Session::premium() const {
 }
 
 bool Session::premiumPossible() const {
-	return premium() || premiumCanBuy();
+	return premium()
+		|| (premiumCanBuy() && !Nimbo::GetSettings().hidePremium.current());
 }
 
 bool Session::premiumBadgesShown() const {
-	return supportMode() || premiumPossible();
+	return supportMode() || premium() || premiumCanBuy();
 }
 
 rpl::producer<bool> Session::premiumPossibleValue() const {
@@ -392,7 +394,8 @@ rpl::producer<bool> Session::premiumPossibleValue() const {
 	return rpl::combine(
 		std::move(premium),
 		_premiumPossible.value(),
-		_1 || _2);
+		Nimbo::GetSettings().hidePremium.value(),
+		_1 || (_2 && !_3));
 }
 
 bool Session::premiumCanBuy() const {

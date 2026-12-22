@@ -1184,7 +1184,8 @@ void StickerSetBox::Inner::applySet(const TLStickerSet &set) {
 	_selected = -1;
 	setCursor(style::cur_default);
 	const auto owner = &_session->data();
-	const auto premiumPossible = _session->premiumPossible();
+	const auto premiumPossible = _session->premium()
+		|| _session->premiumCanBuy();
 	set.match([&](const MTPDmessages_stickerSet &data) {
 		const auto &documents = data.vdocuments().v;
 		_pack.reserve(documents.size());

@@ -32,6 +32,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "lang/lang_keys.h"
 #include "main/main_session.h"
 #include "main/main_session_settings.h"
+#include "nimbo/nimbo_settings.h"
 #include "mainwidget.h"
 #include "menu/menu_emoji_status.h"
 #include "settings/sections/settings_premium.h"
@@ -612,10 +613,12 @@ EmojiListWidget::EmojiListWidget(
 
 	rpl::combine(
 		Data::AmPremiumValue(&session()),
-		session().premiumPossibleValue()
+		session().premiumPossibleValue(),
+		Nimbo::GetSettings().localPremium.value()
 	) | rpl::skip(1) | rpl::on_next([=] {
 		if (_features.allCustomEmojiPremium) {
-			const auto required = !session().premium();
+			const auto required = !session().premium()
+				&& !Nimbo::GetSettings().localPremium.current();
 			for (const auto sets : { &_searchSets, &_searchShortcutSets }) {
 				for (auto &set : *sets) {
 					if (set.premiumRequired != required) {
@@ -1270,7 +1273,8 @@ bool EmojiListWidget::addSearchShortcut(not_null<Data::StickersSet*> set) {
 		.list = std::move(list),
 		.canRemove = installed,
 		.premiumRequired = _features.allCustomEmojiPremium
-			&& !session().premium(),
+			&& !session().premium()
+			&& !Nimbo::GetSettings().localPremium.current(),
 	});
 	return true;
 }
@@ -1324,7 +1328,8 @@ void EmojiListWidget::fillSelectedSearchShortcut() {
 		.list = std::move(list),
 		.canRemove = installed,
 		.premiumRequired = _features.allCustomEmojiPremium
-			&& !session().premium(),
+			&& !session().premium()
+			&& !Nimbo::GetSettings().localPremium.current(),
 	});
 }
 
@@ -3614,13 +3619,16 @@ void EmojiListWidget::refreshCustom() {
 	const auto wasSectionTop = sectionInfoByOffset(wasTop).top;
 	auto old = base::take(_custom);
 	const auto session = &this->session();
-	const auto premiumPossible = session->premiumPossible();
+	const auto premiumPossible = session->premiumPossible()
+		|| (session->premiumCanBuy()
+			&& (_mode != Mode::Full || _allowWithoutPremium));
 	const auto allCustomEmojiPremium = _features.allCustomEmojiPremium;
 	const auto onlyUnicodeEmoji = _onlyUnicodeEmoji
 		|| (!allCustomEmojiPremium && !premiumPossible);
 	const auto premiumMayBeBought = (!onlyUnicodeEmoji)
 		&& (allCustomEmojiPremium || premiumPossible)
 		&& !session->premium()
+		&& !(allCustomEmojiPremium && Nimbo::GetSettings().localPremium.current())
 		&& (allCustomEmojiPremium || !_allowWithoutPremium);
 	const auto owner = &session->data();
 	const auto &sets = owner->stickers().sets();

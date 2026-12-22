@@ -46,6 +46,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "lang/lang_keys.h"
 #include "lottie/lottie_icon.h"
 #include "main/main_session.h"
+#include "nimbo/nimbo_ghost.h"
 #include "media/stories/media_stories_post.h"
 #include "menu/menu_check_item.h"
 #include "menu/menu_send.h"
@@ -2126,7 +2127,6 @@ ShareBox::SubmitCallback ShareBox::DefaultForwardCallback(
 		using Flag = MTPmessages_ForwardMessages::Flag;
 		const auto commonSendFlags = Flag(0)
 			| Flag::f_with_my_score
-			| (options.scheduled ? Flag::f_schedule_date : Flag(0))
 			| ((options.scheduled && options.scheduleRepeatPeriod)
 				? Flag::f_schedule_repeat_period
 				: Flag(0))
@@ -2193,6 +2193,12 @@ ShareBox::SubmitCallback ShareBox::DefaultForwardCallback(
 			const auto sublistPeer = needNewTopic
 				? nullptr
 				: thread->maybeSublistPeer();
+			auto delayed = Api::SendAction(effectiveThread, options);
+			if (sublistPeer) {
+				delayed.replyTo.monoforumPeerId = sublistPeer->id;
+			}
+			Nimbo::BeforeSending(delayed);
+			const auto scheduled = delayed.options.scheduled;
 			const auto fromPeer = history->peer;
 			const auto requestFail = [=](
 					const MTP::Error &error,
@@ -2235,6 +2241,7 @@ ShareBox::SubmitCallback ShareBox::DefaultForwardCallback(
 					&history->session(),
 					range);
 				const auto sendFlags = commonSendFlags
+					| (scheduled ? Flag::f_schedule_date : Flag(0))
 					| (ShouldSendSilent(peer, options)
 						? Flag::f_silent
 						: Flag(0))
@@ -2279,7 +2286,7 @@ ShareBox::SubmitCallback ShareBox::DefaultForwardCallback(
 							? MTP_inputReplyToMonoForum(
 								sublistPeer->input())
 							: MTPInputReplyTo()),
-						MTP_int(options.scheduled),
+						MTP_int(scheduled),
 						MTP_int(options.scheduleRepeatPeriod),
 						MTP_inputPeerEmpty(),
 						Data::ShortcutIdToMTP(

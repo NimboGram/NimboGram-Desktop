@@ -33,6 +33,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "main/main_app_config.h"
 #include "main/main_session.h"
 #include "mainwidget.h"
+#include "nimbo/nimbo_ghost.h"
 #include "storage/file_upload.h"
 #include "storage/localimageloader.h"
 #include "ui/chat/attach/attach_prepare.h"
@@ -114,6 +115,7 @@ void SendSimpleMedia(SendAction action, MTPInputMedia inputMedia) {
 
 	action.clearDraft = false;
 	action.generateLocal = false;
+	Nimbo::BeforeSending(action);
 	api->sendAction(action);
 
 	if (!action.options.scheduled
@@ -224,6 +226,7 @@ void SendExistingMedia(
 
 	message.action.clearDraft = false;
 	message.action.generateLocal = true;
+	Nimbo::BeforeSending(message.action, message.textWithTags.text);
 	api->sendAction(message.action);
 
 	const auto newId = FullMsgId(
@@ -752,6 +755,7 @@ void ForwardSavedMusic(
 	const auto api = &action.history->session().api();
 	action.clearDraft = false;
 	action.generateLocal = true;
+	Nimbo::BeforeSending(action);
 	api->sendAction(action);
 	SendMusicSelectionBatch(
 		action,
@@ -779,6 +783,7 @@ void SendMusicSelection(
 
 	message.action.clearDraft = false;
 	message.action.generateLocal = true;
+	Nimbo::BeforeSending(message.action, message.textWithTags.text);
 	api->sendAction(message.action);
 
 	const auto state = std::make_shared<MusicSelectionState>(MusicSelectionState{
@@ -876,6 +881,7 @@ bool SendDice(MessageToSend &message) {
 	message.action.generateLocal = true;
 
 	auto &action = message.action;
+	Nimbo::BeforeSending(action);
 	api->sendAction(action);
 
 	const auto newId = FullMsgId(
@@ -1013,6 +1019,7 @@ MTPmessages_SendMedia::Flags PrepareSendMedia(
 		SendAction &action,
 		int &starsPaid) {
 	StripEphemeralReply(session, action.replyTo);
+	Nimbo::BeforeSending(action);
 	session->api().sendAction(action);
 
 	const auto history = action.history;

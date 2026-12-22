@@ -70,6 +70,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "lottie/lottie_icon.h"
 #include "main/main_session.h"
 #include "main/main_session_settings.h"
+#include "nimbo/nimbo_select.h"
+#include "nimbo/nimbo_sky.h"
 #include "mainwindow.h"
 #include "menu/menu_mark_as_read.h"
 #include "menu/menu_sponsored.h"
@@ -354,6 +356,7 @@ InnerWidget::InnerWidget(
 	rpl::producer<ChildListShown> childListShown)
 : RpWidget(parent)
 , _controller(controller)
+, _chatSelection(std::make_unique<Nimbo::ChatSelection>(controller, this))
 , _shownList(controller->session().data().chatsList()->indexed())
 , _st(&st::defaultDialogRow)
 , _pinnedShiftAnimation([=](crl::time now) {
@@ -1481,6 +1484,9 @@ void InnerWidget::paintEvent(QPaintEvent *e) {
 					p.translate(xadd, yadd);
 				}
 				paintRow(row, (row->key() == selected), true);
+				if (_chatSelection->contains(row->key())) {
+					_chatSelection->paintCheck(p, *_st, fullWidth);
+				}
 				if (xadd || yadd) {
 					p.translate(-xadd, -yadd);
 				}
@@ -3354,7 +3360,9 @@ void InnerWidget::mousePressReleased(
 				&& pressedMorePosts == _selectedMorePosts)
 			|| (pressedChatTypeFilter
 				&& pressedChatTypeFilter == _selectedChatTypeFilter)) {
-			if (pressedRightButton && (pressed || filteredPressed >= 0)) {
+			if (pressedRightButton
+				&& !_chatSelection->active()
+				&& (pressed || filteredPressed >= 0)) {
 				const auto &row = pressed
 					? pressed
 					: _filterResults[filteredPressed].row.get();
@@ -4152,6 +4160,7 @@ void InnerWidget::refreshShownList() {
 		? session().data().chatsFilters().chatsList(_filterId)->indexed()
 		: session().data().chatsList(_openedFolder)->indexed();
 	if (_shownList != list) {
+		_chatSelection->clear();
 		clearPressed();
 		_shownList->unfreeze();
 		_shownList = list;
@@ -4451,7 +4460,10 @@ void InnerWidget::contextMenuEvent(QContextMenuEvent *e) {
 	} else if (row.fullId) {
 		fillFoundMessageMenu(_menu.get(), row.fullId);
 	} else {
-		const auto addAction = Ui::Menu::CreateAddActionCallback(_menu);
+		const auto addAction = _chatSelection->wrapMenu(
+			Ui::Menu::CreateAddActionCallback(_menu),
+			_shownList,
+			row.key);
 		Window::FillDialogsEntryMenu(
 			_controller,
 			Dialogs::EntryState{
@@ -5339,6 +5351,7 @@ void InnerWidget::editOpenedFilter() {
 }
 
 void InnerWidget::refresh(bool toTop) {
+	_chatSelection->prune(_shownList);
 	_rowsScrollCache.clear();
 	_cachedRows.clear();
 	_activeSubItemsRow = nullptr;
@@ -5805,6 +5818,9 @@ void InnerWidget::clearFilter() {
 
 void InnerWidget::setState(WidgetState state) {
 	_state = state;
+	if (state == WidgetState::Filtered) {
+		_chatSelection->clear();
+	}
 	updateCommunityRequestableGeometry();
 	refreshListViews();
 }
@@ -6386,6 +6402,9 @@ bool InnerWidget::chooseRow(
 	};
 	auto chosen = modifyChosenRow(computeChosenRow(), modifiers);
 	if (chosen.key) {
+		if (_chatSelection->click(_shownList, chosen.key, modifiers)) {
+			return true;
+		}
 		if (IsServerMsgId(chosen.message.fullId.msg)) {
 			session().local().saveRecentSearchHashtags(_filter);
 		}
@@ -7472,6 +7491,10 @@ QAccessible::State InnerWidget::accessibilityChildState(int index) const {
 		const auto active = (ref->collapsed >= 0)
 			? (ref->collapsed == _collapsedSelected)
 			: (ref->row && ref->row == _selected);
+		if (ref->row && _chatSelection->active()) {
+			state.checkable = true;
+			state.checked = _chatSelection->contains(ref->row->key());
+		}
 		if (active) {
 			state.selected = true;
 			state.active = true;

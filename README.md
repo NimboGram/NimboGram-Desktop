@@ -1,45 +1,98 @@
-# [Telegram Desktop][telegram_desktop] – Official Messenger
+# NimboGram for Windows and Linux
 
-This is the complete source code and the build instructions for the official [Telegram][telegram] messenger desktop client, based on the [Telegram API][telegram_api] and the [MTProto][telegram_proto] secure protocol.
+[Русский](#русский) | [English](#english) | [Telegram: @nimbogram](https://t.me/nimbogram)
 
-[![Version](https://badge.fury.io/gh/telegramdesktop%2Ftdesktop.svg)](https://github.com/telegramdesktop/tdesktop/releases)
-[![Build Status](https://github.com/telegramdesktop/tdesktop/workflows/Windows./badge.svg)](https://github.com/telegramdesktop/tdesktop/actions)
-[![Build Status](https://github.com/telegramdesktop/tdesktop/workflows/MacOS./badge.svg)](https://github.com/telegramdesktop/tdesktop/actions)
-[![Build Status](https://github.com/telegramdesktop/tdesktop/workflows/Linux./badge.svg)](https://github.com/telegramdesktop/tdesktop/actions)
-[![Built with Depot](https://img.shields.io/badge/Built%20with-Depot.dev-46A75A)](https://depot.dev)
+## Русский
 
-[![Preview of Telegram Desktop][preview_image]][preview_image_url]
+NimboGram: неофициальный клиент Telegram на основе открытого кода. К компании Telegram он не относится. Это тестовая версия, возможны ошибки.
 
-The source code is published under GPLv3 with OpenSSL exception, the license is available [here][license].
+**Канал со сборками и новостями: [@nimbogram](https://t.me/nimbogram)**
 
-## Supported systems
+### Функции
 
-The latest version is available for
+* **Нимб над аватаркой:** светится, когда человек в сети, по нему бежит свет, пока тебе печатают, и он вспыхивает на новом сообщении.
+* **Небо над чатами:** рассвет, день, закат и ночь по времени суток. В тёмной теме небо всегда звёздное.
+* **Свои цвета** нимба и неба, темы NimboGram. Обычный вид Telegram возвращается одной кнопкой.
+* **Режим призрака:** не отправляет прочтение сообщений и историй, «в сети» и «печатает». По умолчанию выключен.
+* **Удалённые сообщения и история правок** хранятся только на твоём устройстве.
+* **Вложения и даты прочтения** тоже можно сохранять, а базу выгрузить в файл и загрузить обратно.
+* **Фильтры сообщений** по словам и регулярным выражениям.
+* **Подробности о сообщении и профиле:** ID, даты, размер файла, дата-центр.
+* **Выбор нескольких чатов** сразу.
+* **Меньше лишнего:** можно скрыть предложения Premium и подарков, похожие каналы, истории и часть строк в настройках.
+* Тёмная иконка приложения.
 
-* [Windows 7 and above (64 bit)](https://telegram.org/dl/desktop/win64) ([portable](https://telegram.org/dl/desktop/win64_portable))
-* [Windows 7 and above (32 bit)](https://telegram.org/dl/desktop/win) ([portable](https://telegram.org/dl/desktop/win_portable))
-* [macOS 10.13 and above](https://telegram.org/dl/desktop/mac)
-* [Linux static build for 64 bit](https://telegram.org/dl/desktop/linux)
-* [Snap](https://snapcraft.io/telegram-desktop)
-* [Flatpak](https://flathub.org/apps/details/org.telegram.desktop)
+Всё включается в разделе «Настройки → NimboGram».
 
-## Old system versions
+### NimboGram Plus
 
-Version **4.9.9** was the last that supports older systems
+Подписка Plus пока не работает, она появится скоро. Её код закрыт: вместо него в репозитории заглушка, поэтому сборка из этих исходников идёт без Plus.
 
-* [macOS 10.12](https://github.com/telegramdesktop/tdesktop/releases/tag/v4.9.9)
-* [Linux with glibc < 2.28 static build](https://github.com/telegramdesktop/tdesktop/releases/tag/v4.9.9)
+### Как установить
 
-Version **2.4.4** was the last that supports older systems
+**Windows:** скачай из канала последний архив для Windows, распакуй его в отдельную папку и запусти `NimboGram.exe`.
 
-* [OS X 10.10 and 10.11](https://updates.tdesktop.com/tosx/tsetup-osx.2.4.4.dmg)
-* [Linux static build for 32 bit](https://updates.tdesktop.com/tlinux32/tsetup32.2.4.4.tar.xz)
+**Linux:** скачай архив для Linux, распакуй и запусти `run-nimbogram.sh`. Wine уже внутри. Эту версию на Linux ещё почти не проверяли.
 
-Version **1.8.15** was the last that supports older systems
+### Как работает автообновление
 
-* [Windows XP and Vista](https://updates.tdesktop.com/tsetup/tsetup.1.8.15.exe) ([portable](https://updates.tdesktop.com/tsetup/tportable.1.8.15.zip))
-* [OS X 10.8 and 10.9](https://updates.tdesktop.com/tmac/tsetup.1.8.15.dmg)
-* [OS X 10.6 and 10.7](https://updates.tdesktop.com/tmac32/tsetup32.1.8.15.dmg)
+1. NimboGram сам проверяет канал при запуске и дальше раз в три часа.
+2. Когда выходит новая версия, внизу списка чатов появляется кнопка «Обновить NimboGram».
+3. Нажми её, дождись загрузки и нажми «Перезапустить и обновить».
+
+Программа ставит обновление, только если на нём стоит подпись автора NimboGram. В самой первой сборке автообновления внутри программы не было: с неё нужно один раз скачать архив вручную и распаковать поверх старой папки.
+
+Вход в аккаунт и настройки сохраняются. Подписываться на канал для обновлений не обязательно, но новости выходят там: [@nimbogram](https://t.me/nimbogram).
+
+## English
+
+NimboGram is an unofficial Telegram client based on open source code. It is not affiliated with Telegram. This is a test version, so expect bugs.
+
+**Channel with builds and news: [@nimbogram](https://t.me/nimbogram)**
+
+### Features
+
+* **Halo over photos:** glows when a person is online, a light runs along it while they type, and it flashes on a new message.
+* **Sky over the chats:** dawn, day, sunset and night follow the time of day. In dark themes the sky is always starry.
+* **Your own colours** for the halo and the sky, and NimboGram themes. One button brings back the usual Telegram look.
+* **Ghost mode:** does not send read marks for messages and stories, “online” and “typing”. Off by default.
+* **Deleted messages and edit history** are kept only on your device.
+* **Attachments and read dates** can be kept too, and the database can be exported to a file and imported back.
+* **Message filters** by words and regular expressions.
+* **Message and profile details:** IDs, dates, file size, data center.
+* **Selecting several chats** at once.
+* **Fewer extras:** hide Premium and gift offers, similar channels, stories and some settings rows.
+* Dark app icon.
+
+Everything is in Settings → NimboGram.
+
+### NimboGram Plus
+
+The Plus subscription does not work yet, it is coming soon. Its code is closed: the repository has a placeholder instead, so a build from this source comes without Plus.
+
+### How to install
+
+**Windows:** download the latest Windows archive from the channel, unpack it into its own folder and run `NimboGram.exe`.
+
+**Linux:** download the Linux archive, unpack it and run `run-nimbogram.sh`. Wine is included. This version has hardly been tested on Linux yet.
+
+### How automatic updates work
+
+1. NimboGram checks the channel at launch and then every three hours.
+2. When a new version is out, an “Update NimboGram” button appears at the bottom of the chat list.
+3. Click it, wait for the download and choose to restart and update.
+
+An update is installed only if it is signed by the NimboGram author. The very first build had no in-app updates: from it, download the archive once by hand and unpack it over the old folder.
+
+Your login and settings stay in place. You do not have to join the channel to get updates, but news is posted there: [@nimbogram](https://t.me/nimbogram).
+
+## License
+
+Based on [the original source](https://github.com/telegramdesktop/tdesktop). GNU GPL v3 with OpenSSL exception, see [LICENSE](LICENSE).
+
+## For developers
+
+NimboGram code is in [Telegram/SourceFiles/nimbo](Telegram/SourceFiles/nimbo). On Linux the Windows build runs through Wine.
 
 ## Third-party
 
@@ -74,31 +127,14 @@ Version **1.8.15** was the last that supports older systems
 
 ## Build instructions
 
+NimboGram has only been built on Windows. You need [your own api_id](https://core.telegram.org/api/obtaining_api_id).
+
 * [Windows][win]
 * [macOS][mac]
 * [GNU/Linux using Docker][linux]
 
 [//]: # (LINKS)
-[telegram]: https://telegram.org
-[telegram_desktop]: https://desktop.telegram.org
-[telegram_api]: https://core.telegram.org
-[telegram_proto]: https://core.telegram.org/mtproto
 [license]: LICENSE
 [win]: docs/building-win.md
 [mac]: docs/building-mac.md
 [linux]: docs/building-linux.md
-[preview_image]: https://github.com/telegramdesktop/tdesktop/blob/dev/docs/assets/preview.png "Preview of Telegram Desktop"
-[preview_image_url]: https://raw.githubusercontent.com/telegramdesktop/tdesktop/dev/docs/assets/preview.png
-
-## Thanks to
-
-<a href="https://depot.dev">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://depot.dev/assets/brand/1693758816/depot-logo-horizontal-on-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="https://depot.dev/assets/brand/1693758816/depot-logo-horizontal-on-light.svg">
-    <img alt="Depot" src="https://depot.dev/assets/brand/1693758816/depot-logo-horizontal-on-light.svg" width="150">
-  </picture>
-</a>
-
-CI infrastructure sponsored by [Depot](https://depot.dev) — fast GitHub Actions runners.
-

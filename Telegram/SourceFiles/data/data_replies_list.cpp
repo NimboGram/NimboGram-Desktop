@@ -22,6 +22,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "history/history_item_helpers.h"
 #include "lang/lang_keys.h"
 #include "main/main_session.h"
+#include "nimbo/nimbo_ghost.h"
 #include "window/notifications_manager.h"
 
 namespace Data {
@@ -971,6 +972,12 @@ void RepliesList::sendReadTillRequest() {
 	const auto api = &_history->session().api();
 	api->request(base::take(_readRequestId)).cancel();
 
+	if (Nimbo::HideRead(_history)) {
+		const auto tillId = computeInboxReadTillFull();
+		Nimbo::KeepHiddenRead(_history, _rootId, PeerId(), tillId);
+		setInboxReadTill(tillId, _unreadCount.current());
+		return;
+	}
 	_readRequestId = api->request(MTPmessages_ReadDiscussion(
 		_history->peer->input(),
 		MTP_int(_rootId),

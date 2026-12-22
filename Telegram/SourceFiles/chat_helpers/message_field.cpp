@@ -112,7 +112,7 @@ constexpr auto kLinkProtocols = {
 					if (document->isPremiumEmoji()) {
 						if (!allowPremiumEmoji
 							|| premiumSkipped
-							|| !session->premiumPossible()
+							|| !session->premiumCanBuy()
 							|| !allowPremiumEmoji(document)) {
 							premiumSkipped = document;
 							i = all.erase(i);

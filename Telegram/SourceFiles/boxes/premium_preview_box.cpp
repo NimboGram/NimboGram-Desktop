@@ -1414,7 +1414,7 @@ void DecorateListPromoBox(
 void Show(
 		std::shared_ptr<ChatHelpers::Show> show,
 		Descriptor &&descriptor) {
-	if (!show->session().premiumPossible()) {
+	if (!show->session().premium() && !show->session().premiumCanBuy()) {
 		auto box = Box(PremiumUnavailableBox);
 		const auto raw = box.data();
 		show->showBox(std::move(box));

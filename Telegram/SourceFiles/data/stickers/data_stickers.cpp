@@ -24,6 +24,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "lang/lang_keys.h"
 #include "main/main_app_config.h"
 #include "main/main_session.h"
+#include "nimbo/nimbo_settings.h"
 #include "mtproto/mtproto_config.h"
 #include "settings/sections/settings_premium.h"
 #include "storage/storage_account.h"
@@ -88,7 +89,8 @@ void MaybeShowPremiumToast(
 		return;
 	}
 	const auto session = &show->session();
-	if (session->user()->isPremium()) {
+	if (session->user()->isPremium()
+		|| Nimbo::GetSettings().hidePremium.current()) {
 		return;
 	}
 	const auto filter = [=](const auto ...) {

@@ -99,6 +99,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "main/main_session_settings.h"
 #include "mainwidget.h"
 #include "mtproto/mtproto_config.h"
+#include "nimbo/nimbo_ghost.h"
+#include "nimbo/nimbo_kept.h"
 #include "settings/sections/settings_premium.h"
 #include "speech/speech_catalog.h"
 #include "speech/speech_store.h"
@@ -1559,7 +1561,8 @@ void ApiWrap::markContentsRead(
 		QVector<MTPint>>();
 	markedIds.reserve(items.size());
 	for (const auto &item : items) {
-		if (!item->markContentsRead(true) || !item->isRegular()) {
+		const auto hide = Nimbo::HideContentsRead(item);
+		if (!item->markContentsRead(true) || !item->isRegular() || hide) {
 			continue;
 		}
 		if (const auto channel = item->history()->peer->asChannel()) {
@@ -1584,7 +1587,8 @@ void ApiWrap::markContentsRead(
 }
 
 void ApiWrap::markContentsRead(not_null<HistoryItem*> item) {
-	if (!item->markContentsRead(true) || !item->isRegular()) {
+	const auto hide = Nimbo::HideContentsRead(item);
+	if (!item->markContentsRead(true) || !item->isRegular() || hide) {
 		return;
 	}
 	const auto ids = MTP_vector<MTPint>(1, MTP_int(item->id));
@@ -2443,6 +2447,7 @@ void ApiWrap::deleteHistory(
 		}
 		deleteTillId = history->lastMessage()->id;
 	}
+	Nimbo::ForgetKeptTill(history, ServerMaxMsgId);
 	if (const auto channel = peer->asChannel()) {
 		if (!justClear && !revoke) {
 			channel->ptsSetWaitingForShortPoll(-1);
@@ -4147,6 +4152,8 @@ FullMsgId ApiWrap::forwardMessages(
 		Fn<void(const MessageIdsList&)> sentCallback) {
 	Expects(!draft.items.empty());
 
+	Nimbo::BeforeSending(action);
+
 	auto &histories = _session->data().histories();
 
 	draft.options = HistoryView::Controls::NormalizeForwardOptions(
@@ -4483,8 +4490,10 @@ void ApiWrap::sendSharedContact(
 		UserId userId,
 		const QString &vcard,
 		const TextWithTags &caption,
-		const SendAction &action,
+		const SendAction &originalAction,
 		Fn<void(bool)> done) {
+	auto action = originalAction;
+	Nimbo::BeforeSending(action, caption.text);
 	sendAction(action);
 
 	const auto history = action.history;
@@ -4555,7 +4564,9 @@ void ApiWrap::sendVoiceMessage(
 		crl::time duration,
 		bool video,
 		std::shared_ptr<Media::Encode::VideoSource> videoSource,
-		const SendAction &action) {
+		const SendAction &originalAction) {
+	auto action = originalAction;
+	Nimbo::BeforeSending(action);
 	const auto caption = TextWithTags();
 	const auto to = FileLoadTaskOptions(action);
 	_fileLoader->addTask(
@@ -4637,6 +4648,11 @@ void ApiWrap::sendFiles(
 				&Ui::PreparedFile::sendAsVoice))) {
 		album = nullptr;
 	}
+	if (ranges::none_of(list.files, &Ui::PreparedFile::ttlSeconds)) {
+		Nimbo::BeforeSending(
+			action,
+			list.files.empty() ? QString() : list.files.front().caption.text);
+	}
 	const auto to = FileLoadTaskOptions(action);
 	const auto animationAsGif = !Data::RestrictionError(
 		action.history->peer,
@@ -4696,7 +4712,9 @@ void ApiWrap::sendFiles(
 void ApiWrap::sendFile(
 		const QByteArray &fileContent,
 		SendMediaType type,
-		const SendAction &action) {
+		const SendAction &originalAction) {
+	auto action = originalAction;
+	Nimbo::BeforeSending(action);
 	const auto to = FileLoadTaskOptions(action);
 	auto caption = TextWithTags();
 	const auto spoiler = false;
@@ -4781,6 +4799,8 @@ void ApiWrap::sendRichMessage(
 		SendAction action) {
 	Expects(page != nullptr);
 
+	Nimbo::BeforeSending(action, summary.text);
+
 	const auto history = action.history;
 	const auto peer = history->peer;
 	const auto ephemeral = !action.options.scheduled
@@ -4843,6 +4863,7 @@ void ApiWrap::sendRichMessage(
 		ReopenRefused reopenRefused) {
 	Expects(item->history() == action.history);
 
+	Nimbo::RefreshDelay(action.options);
 	action.generateLocal = true;
 	sendAction(action);
 
@@ -5063,6 +5084,9 @@ void ApiWrap::sendMessage(
 		std::optional<MsgId> localMessageId,
 		Fn<void(bool)> finished,
 		bool commandOnly) {
+	if (!commandOnly) {
+		Nimbo::BeforeSending(message);
+	}
 	const auto history = message.action.history;
 	const auto peer = history->peer;
 	const auto &textWithTags = message.textWithTags;
@@ -5481,6 +5505,7 @@ void ApiWrap::sendInlineResult(
 		std::optional<MsgId> localMessageId,
 		Fn<void(bool)> done) {
 	StripEphemeralReply(_session, action.replyTo);
+	Nimbo::BeforeSending(action);
 	sendAction(action);
 
 	const auto history = action.history;
@@ -5746,6 +5771,8 @@ void ApiWrap::sendMediaWithRandomId(
 		}
 		return;
 	}
+
+	Nimbo::RefreshDelay(options);
 
 	const auto history = item->history();
 	const auto replyTo = item->replyTo();
@@ -6015,6 +6042,7 @@ void ApiWrap::sendAlbumIfReady(not_null<SendingAlbum*> album) {
 		}
 		return;
 	}
+	Nimbo::RefreshDelay(album->options);
 	if (album->options.price > 0) {
 		sendMultiPaidMedia(sample, album);
 		return;

@@ -104,6 +104,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "menu/menu_item_rate_transcribe_session.h"
 #include "menu/menu_sponsored.h"
 #include "menu/menu_timecode_action.h"
+#include "nimbo/nimbo_details.h"
+#include "nimbo/nimbo_kept.h"
 #include "payments/payments_reaction_process.h"
 #include "tgw/tgw_log_box.h"
 #include "tgw/tgw_scroll.h"
@@ -3925,6 +3927,16 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 		}
 	}
 
+	if (_selected.empty()) {
+		Nimbo::AddDetailsAction(
+			_menu,
+			_controller->uiShow(),
+			_dragStateItem ? _dragStateItem : leaderOrSelf);
+		Nimbo::AddEditsAction(
+			_menu,
+			_dragStateItem ? _dragStateItem : leaderOrSelf,
+			_controller->uiShow());
+	}
 	if (_dragStateItem) {
 		const auto view = viewByItem(_dragStateItem);
 		const auto textItem = view ? view->textItem() : _dragStateItem;
@@ -6657,7 +6669,9 @@ auto HistoryInner::DelegateMixin()
 }
 
 bool CanSendReply(not_null<const HistoryItem*> item) {
-	if (item->isEphemeral() && !CanReplyToEphemeral(item)) {
+	if (Nimbo::IsKeptDeleted(item)) {
+		return false;
+	} else if (item->isEphemeral() && !CanReplyToEphemeral(item)) {
 		return false;
 	}
 	const auto peer = item->history()->peer;

@@ -6,6 +6,8 @@
     <file alias="art/business_logo.png">../../art/business_logo.png</file>
     <file alias="art/affiliate_logo.png">../../art/affiliate_logo.png</file>
     <file alias="art/logo_256.png">../../art/logo_256.png</file>
+    <file alias="art/logo_night_256.png">../../art/logo_night_256.png</file>
+    <file alias="art/logo_night_256_no_margin.png">../../art/logo_night_256_no_margin.png</file>
     <file alias="art/logo_256_no_margin.png">../../art/logo_256_no_margin.png</file>
     <file alias="art/themeimage.jpg">../../art/themeimage.jpg</file>
     <file alias="art/round_placeholder.jpg">../../art/round_placeholder.jpg</file>
@@ -22,6 +24,8 @@
     <file alias="art/premium/diamond/small.bin">../../art/premium/diamond/small.bin</file>
     <file alias="art/premium/diamond/vertices.bin">../../art/premium/diamond/vertices.bin</file>
     <file alias="art/premium/diamond/widths.bin">../../art/premium/diamond/widths.bin</file>
+    <file alias="nimbo-dawn.tdesktop-theme">../../nimbo-dawn.tdesktop-theme</file>
+    <file alias="nimbo-night.tdesktop-theme">../../nimbo-night.tdesktop-theme</file>
     <file alias="day-blue.tdesktop-theme">../../day-blue.tdesktop-theme</file>
     <file alias="night.tdesktop-theme">../../night.tdesktop-theme</file>
     <file alias="night-green.tdesktop-theme">../../night-green.tdesktop-theme</file>

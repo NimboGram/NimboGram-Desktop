@@ -20,6 +20,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "history/history.h"
 #include "history/history_item.h"
 #include "main/main_session.h"
+#include "nimbo/nimbo_settings.h"
 
 #include <QtCore/QJsonDocument>
 #include <QtCore/QJsonArray>
@@ -316,6 +317,9 @@ void EmojiInteractions::sendAccumulatedOutgoing(
 	}
 	if (bunch.interactions.empty()) {
 		return;
+	} else if (Nimbo::GhostActive(Nimbo::GetSettings().ghostTyping)) {
+		animations.erase(from, till);
+		return;
 	}
 	const auto peer = item->history()->peer;
 	const auto emoji = from->emoji;
@@ -470,6 +474,9 @@ void EmojiInteractions::setWaitingForDownload(bool waiting) {
 }
 
 void EmojiInteractions::playStarted(not_null<PeerData*> peer, QString emoji) {
+	if (Nimbo::GhostActive(Nimbo::GetSettings().ghostTyping)) {
+		return;
+	}
 	auto &map = _playStarted[peer];
 	const auto i = map.find(emoji);
 	const auto now = crl::now();

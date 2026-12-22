@@ -1967,6 +1967,27 @@ PRIVATE
     mtproto/web_proxy/web_proxy_transport.h
     mtproto/web_proxy/web_proxy_webview.cpp
     mtproto/web_proxy/web_proxy_webview.h
+    nimbo/nimbo_details.cpp
+    nimbo/nimbo_details.h
+    nimbo/nimbo_filters.cpp
+    nimbo/nimbo_filters.h
+    nimbo/nimbo_ghost.cpp
+    nimbo/nimbo_ghost.h
+    nimbo/nimbo_kept.cpp
+    nimbo/nimbo_kept.h
+    nimbo/nimbo_plus.h
+    nimbo/nimbo_select.cpp
+    nimbo/nimbo_select.h
+    nimbo/nimbo_settings.cpp
+    nimbo/nimbo_settings.h
+    nimbo/nimbo_settings_ui.cpp
+    nimbo/nimbo_settings_ui.h
+    nimbo/nimbo_sky.cpp
+    nimbo/nimbo_sky.h
+    nimbo/nimbo_theme.cpp
+    nimbo/nimbo_theme.h
+    nimbo/nimbo_update.cpp
+    nimbo/nimbo_update.h
     overview/overview_checkbox.cpp
     overview/overview_checkbox.h
     overview/overview_layout.cpp
@@ -2964,6 +2985,14 @@ PRIVATE
     tray.h
 )
 
+# The private part of NimboGram Plus is kept outside of the repository.
+get_filename_component(nimbo_plus_private "${CMAKE_SOURCE_DIR}/../../../NimboPlus/client-code/windows/nimbo_plus.cpp" ABSOLUTE)
+if (EXISTS "${nimbo_plus_private}")
+    target_sources(Telegram PRIVATE "${nimbo_plus_private}")
+else()
+    target_sources(Telegram PRIVATE "${src_loc}/nimbo/nimbo_plus_stub.cpp")
+endif()
+
 if (APPLE)
     nice_target_sources(Telegram ${src_loc}
     PRIVATE
@@ -3195,7 +3224,7 @@ else()
         set(bundle_identifier "com.tdesktop.Telegram")
     endif()
     set(bundle_entitlements "Telegram.entitlements")
-    set(output_name "Telegram")
+    set(output_name "NimboGram")
 endif()
 
 if (CMAKE_GENERATOR STREQUAL Xcode)

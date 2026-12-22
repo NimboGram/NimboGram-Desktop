@@ -158,6 +158,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "main/main_app_config.h"
 #include "main/main_session.h"
 #include "main/main_session_settings.h"
+#include "nimbo/nimbo_settings.h"
 #include "mainwidget.h"
 #include "media/audio/media_audio.h"
 #include "media/audio/media_audio_capture.h"
@@ -165,6 +166,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "menu/menu_send.h"
 #include "menu/menu_timecode_action.h"
 #include "mtproto/mtproto_config.h"
+#include "nimbo/nimbo_ghost.h"
 #include "settings/business/settings_quick_replies.h"
 #include "settings/settings_credits_graphics.h"
 #include "storage/file_upload.h"
@@ -556,6 +558,12 @@ HistoryWidget::HistoryWidget(
 		updateSendAsFileVisibility();
 		updateExpandButtonVisibility();
 		updateSendButtonType();
+	}, lifetime());
+	Nimbo::GetSettings().hideGifts.changes() | rpl::on_next([=] {
+		refreshGiftToChannelShown();
+		refreshSendGiftToggle();
+		updateControlsVisibility();
+		updateControlsGeometry();
 	}, lifetime());
 #ifdef Q_OS_MACOS
 	// Removed an ability to insert text from the menu bar
@@ -1366,7 +1374,8 @@ void HistoryWidget::refreshGiftToChannelShown() {
 	const auto channel = _peer->asChannel();
 	_giftToChannel->setVisible(channel
 		&& channel->isBroadcast()
-		&& channel->stargiftsAvailable());
+		&& channel->stargiftsAvailable()
+		&& !Nimbo::GetSettings().hideGifts.current());
 }
 
 void HistoryWidget::refreshDirectMessageShown() {
@@ -4366,6 +4375,7 @@ void HistoryWidget::refreshSendGiftToggle() {
 		| Type::Limited
 		| Type::Unique;
 	const auto has = user
+		&& !Nimbo::GetSettings().hideGifts.current()
 		&& _canSendMessages
 		&& !user->isServiceUser()
 		&& !user->isSelf()
@@ -6452,6 +6462,9 @@ void HistoryWidget::sendTextWithTags(
 	if (ephemeral) {
 		_sendPayment.clearRetry();
 	}
+
+	Nimbo::BeforeSending(message);
+	options.scheduled = message.action.options.scheduled;
 
 	const auto nextLocalMessageId = session().data().nextLocalMessageId();
 	const auto hasText = !message.textWithTags.text.trimmed().isEmpty();

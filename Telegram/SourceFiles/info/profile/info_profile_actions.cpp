@@ -77,6 +77,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "lang/lang_keys.h"
 #include "main/main_session.h"
 #include "menu/menu_mute.h"
+#include "nimbo/nimbo_details.h"
+#include "nimbo/nimbo_settings.h"
 #include "settings/settings_common.h"
 #include "support/support_helper.h"
 #include "ui/boxes/peer_qr_box.h"
@@ -966,7 +968,8 @@ void DeleteContactNote(
 	}) | rpl::flatten_latest(
 	) | rpl::distinct_until_changed(
 	) | rpl::on_next([=](bool today) {
-		const auto disable = !today && user->session().premiumCanBuy();
+		const auto disable = Nimbo::GetSettings().hideGifts.current()
+			|| (!today && user->session().premiumCanBuy());
 		button->setDisabled(disable);
 		button->setAttribute(Qt::WA_TransparentForMouseEvents, disable);
 		button->clearState();
@@ -1683,6 +1686,21 @@ BlockPart DetailsFiller::makeInfo() {
 				}
 			});
 	};
+	const auto addIdLine = [&] {
+		const auto id = Nimbo::PeerIdText(_peer);
+		const auto label = addInfoOneLine(
+			Nimbo::PeerIdLabelValue(_peer),
+			rpl::single(tr::link(id)),
+			Nimbo::Tr(u"Copy ID"_q, u"Копировать ID"_q)).text;
+		label->setClickHandlerFilter([=, show = controller->uiShow()](
+				const ClickHandlerPtr &,
+				Qt::MouseButton button) {
+			if (button == Qt::LeftButton) {
+				Nimbo::CopyWithToast(id, show);
+			}
+			return false;
+		});
+	};
 	if (const auto user = _peer->asUser()) {
 		if (user->session().supportMode()) {
 			addInfoLineGeneric(
@@ -1787,6 +1805,7 @@ BlockPart DetailsFiller::makeInfo() {
 		fitLabelToButton(qrButton, usernameLine.subtext, rightSkip);
 		qrButton->setClickedCallback(showQr);
 
+		addIdLine();
 		if (!user->isBot()) {
 			tracker.track(result->add(
 				CreateBirthday(result, controller, user),
@@ -1882,6 +1901,9 @@ BlockPart DetailsFiller::makeInfo() {
 			});
 		}
 
+		if (!_topic) {
+			addIdLine();
+		}
 		if (const auto channel = _topic ? nullptr : _peer->asChannel()) {
 			auto locationText = LocationValue(
 				channel

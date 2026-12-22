@@ -105,6 +105,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "main/main_app_config.h"
 #include "main/main_session.h"
 #include "main/main_session_settings.h"
+#include "nimbo/nimbo_settings.h"
 #include "mainwindow.h"
 #include "media/audio/media_audio_capture.h"
 #include "menu/menu_send.h"
@@ -6099,6 +6100,7 @@ void ComposeControls::refreshSendGiftToggle() {
 		| Type::Unique;
 	const auto has = _regularWindow
 		&& user
+		&& !Nimbo::GetSettings().hideGifts.current()
 		&& !_writeRestriction.current()
 		&& !user->isServiceUser()
 		&& !user->isSelf()
@@ -6714,6 +6716,10 @@ void ComposeControls::initWebpageProcess() {
 		session().user(),
 		Data::PeerUpdate::Flag::GiftSettings
 	) | rpl::on_next([=] {
+		refreshSendGiftToggle();
+	}, _historyLifetime);
+
+	Nimbo::GetSettings().hideGifts.changes() | rpl::on_next([=] {
 		refreshSendGiftToggle();
 	}, _historyLifetime);
 

@@ -79,6 +79,11 @@ struct SectionMeta {
 	Type parentId;
 	not_null<const tr::phrase<>*> title;
 	not_null<const style::icon*> icon;
+
+	// NimboGram: used instead of the title, our phrases have no lang keys.
+	QString (*customTitle)() = nullptr;
+
+	[[nodiscard]] QString currentTitle() const;
 };
 
 class SearchRegistry {

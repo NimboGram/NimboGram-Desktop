@@ -95,6 +95,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "main/main_app_config.h"
 #include "main/main_session.h"
 #include "main/main_session_settings.h"
+#include "nimbo/nimbo_settings.h"
 #include "mainwidget.h"
 #include "media/stories/media_stories_post.h"
 #include "menu/menu_check_item.h"
@@ -1720,7 +1721,8 @@ void Filler::addTTLSubmenu(bool addSeparator) {
 void Filler::addSendGift() {
 	const auto user = _peer->asUser();
 	const auto channel = _peer->asBroadcast();
-	if (!user && !channel) {
+	if ((!user && !channel)
+		|| Nimbo::GetSettings().hideGifts.current()) {
 		return;
 	} else if (user
 		&& (user->isInaccessible()

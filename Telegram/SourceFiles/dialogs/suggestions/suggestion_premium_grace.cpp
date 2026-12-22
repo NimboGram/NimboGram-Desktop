@@ -21,6 +21,7 @@ constexpr auto kSugPremiumGrace = "PREMIUM_GRACE"_cs;
 bool Available(const Context &context) {
 	const auto session = context.session.get();
 	return session->premiumCanBuy()
+		&& session->premiumPossible()
 		&& session->promoSuggestions().current(kSugPremiumGrace.utf8());
 }
 

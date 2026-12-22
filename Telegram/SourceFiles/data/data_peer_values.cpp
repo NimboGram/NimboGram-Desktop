@@ -17,6 +17,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "lang/lang_keys.h"
 #include "main/main_app_config.h"
 #include "main/main_session.h"
+#include "nimbo/nimbo_details.h"
 
 namespace Data {
 namespace {
@@ -33,17 +34,9 @@ int OnlinePhraseChangeInSeconds(LastseenStatus status, TimeId now) {
 		return int(std::min(
 			int64(till) - int64(now),
 			int64(std::numeric_limits<int>::max())));
-	} else if (status.isHidden()) {
-		return std::numeric_limits<int>::max();
 	}
-	const auto minutes = (now - till) / 60;
-	if (minutes < 60) {
-		return (minutes + 1) * 60 - (now - till);
-	}
-	const auto hours = (now - till) / 3600;
-	if (hours < 12) {
-		return (hours + 1) * 3600 - (now - till);
-	}
+
+	// The exact time is shown, so only "today" and "yesterday" get old.
 	const auto nowFull = base::unixtime::parse(now);
 	const auto tomorrow = nowFull.date().addDays(1).startOfDay();
 	return std::max(static_cast<TimeId>(nowFull.secsTo(tomorrow)), 0);
@@ -489,57 +482,21 @@ QString OnlineText(Data::LastseenStatus status, TimeId now) {
 	}
 	const auto till = status.onlineTill();
 	Assert(till > 0);
-	const auto minutes = (now - till) / 60;
-	if (!minutes) {
-		return tr::lng_status_lastseen_now(tr::now);
-	} else if (minutes < 60) {
-		return tr::lng_status_lastseen_minutes(tr::now, lt_count, minutes);
-	}
-	const auto hours = (now - till) / 3600;
-	if (hours < 12) {
-		return tr::lng_status_lastseen_hours(tr::now, lt_count, hours);
-	}
-	const auto onlineFull = base::unixtime::parse(till);
-	const auto nowFull = base::unixtime::parse(now);
-	const auto locale = QLocale();
-	if (onlineFull.date() == nowFull.date()) {
-		const auto onlineTime = locale.toString(onlineFull.time(), QLocale::ShortFormat);
-		return tr::lng_status_lastseen_today(tr::now, lt_time, onlineTime);
-	} else if (onlineFull.date().addDays(1) == nowFull.date()) {
-		const auto onlineTime = locale.toString(onlineFull.time(), QLocale::ShortFormat);
-		return tr::lng_status_lastseen_yesterday(tr::now, lt_time, onlineTime);
-	}
-	const auto date = locale.toString(onlineFull.date(), QLocale::ShortFormat);
-	return tr::lng_status_lastseen_date(tr::now, lt_date, date);
+	return Nimbo::ExactLastSeen(till, now);
 }
 
 QString OnlineText(not_null<UserData*> user, TimeId now) {
 	if (const auto special = OnlineTextSpecial(user)) {
 		return *special;
+	} else if (const auto noticed = Nimbo::NoticedLastSeen(user, now)
+		; !noticed.isEmpty()) {
+		return noticed;
 	}
 	return OnlineText(user->lastseen(), now);
 }
 
 QString OnlineTextFull(not_null<UserData*> user, TimeId now) {
-	if (const auto special = OnlineTextSpecial(user)) {
-		return *special;
-	} else if (const auto common = OnlineTextCommon(user->lastseen(), now)) {
-		return *common;
-	}
-	const auto till = user->lastseen().onlineTill();
-	const auto onlineFull = base::unixtime::parse(till);
-	const auto nowFull = base::unixtime::parse(now);
-	const auto locale = QLocale();
-	if (onlineFull.date() == nowFull.date()) {
-		const auto onlineTime = locale.toString(onlineFull.time(), QLocale::ShortFormat);
-		return tr::lng_status_lastseen_today(tr::now, lt_time, onlineTime);
-	} else if (onlineFull.date().addDays(1) == nowFull.date()) {
-		const auto onlineTime = locale.toString(onlineFull.time(), QLocale::ShortFormat);
-		return tr::lng_status_lastseen_yesterday(tr::now, lt_time, onlineTime);
-	}
-	const auto date = locale.toString(onlineFull.date(), QLocale::ShortFormat);
-	const auto time = locale.toString(onlineFull.time(), QLocale::ShortFormat);
-	return tr::lng_status_lastseen_date_time(tr::now, lt_date, date, lt_time, time);
+	return OnlineText(user, now);
 }
 
 bool OnlineTextActive(not_null<UserData*> user, TimeId now) {

@@ -23,6 +23,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "history/history_item_helpers.h"
 #include "lang/lang_keys.h"
 #include "main/main_session.h"
+#include "nimbo/nimbo_kept.h"
+#include "nimbo/nimbo_settings.h"
 #include "ui/chat/chat_style.h"
 #include "ui/chat/message_bubble.h"
 #include "ui/effects/reaction_fly_animation.h"
@@ -31,6 +33,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/text/text_options.h"
 #include "ui/text/text_utilities.h"
 #include "window/window_session_controller.h"
+#include "styles/style_menu_icons.h"
 
 #include "styles/style_chat.h"
 #include "styles/style_credits.h"
@@ -556,6 +559,18 @@ void BottomInfo::layoutDateText() {
 	auto helper = Ui::Text::CustomEmojiHelper(
 		Core::TextContext({ .session = &_reactionsOwner->session() }));
 	auto marked = TextWithEntities();
+	if (_data.flags & Data::Flag::NimboDeleted) {
+		const auto color = uint32(
+			Nimbo::GetSettings().deletedColor.current());
+		marked.append(helper.image({
+			.image = st::menuIconDelete.instance(
+				color ? QColor::fromRgba(color) : QColor(255, 255, 255)
+			).scaledToHeight(
+				st::msgDateFont->height * style::DevicePixelRatio(),
+				Qt::SmoothTransformation),
+			.textColor = !color,
+		})).append(' ');
+	}
 	if (const auto count = _data.stars) {
 		marked.append(
 			Ui::Text::IconEmoji(&st::starIconEmojiSmall)
@@ -701,6 +716,9 @@ BottomInfo::Data BottomInfoDataFromMessage(not_null<Message*> message) {
 	}
 	if (message->context() == Context::Replies) {
 		result.flags |= Flag::RepliesContext;
+	}
+	if (Nimbo::IsKeptDeletedView(item)) {
+		result.flags |= Flag::NimboDeleted;
 	}
 	if (item->isSponsored()) {
 		result.flags |= Flag::Sponsored;

@@ -7,6 +7,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "platform/win/tray_win.h"
 
+#include "nimbo/nimbo_settings.h"
 #include "base/invoke_queued.h"
 #include "base/qt_signal_producer.h"
 #include "core/application.h"
@@ -107,8 +108,14 @@ bool DarkTasbarValueValid/* = false*/;
 		bool smallIcon,
 		bool monochrome) {
 	static auto ScaledLogo = base::flat_map<int, QImage>();
+	static auto NightLogo = false;
+	const auto nightLogo = Nimbo::GetSettings().darkIcon.current();
 	static auto ScaledLogoNoMargin = base::flat_map<int, QImage>();
 	static auto ScaledLogoDark = base::flat_map<int, QImage>();
+	if (std::exchange(NightLogo, nightLogo) != nightLogo) {
+		ScaledLogo.clear();
+		ScaledLogoNoMargin.clear();
+	}
 	static auto ScaledLogoLight = base::flat_map<int, QImage>();
 
 	const auto darkMode = IsDarkTaskbar();

@@ -47,6 +47,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "lang/lang_keys.h"
 #include "main/main_app_config.h"
 #include "main/main_session.h"
+#include "nimbo/nimbo_settings.h"
 #include "media/stories/media_stories_discard_prompt.h"
 #include "media/media_video_canvas.h"
 #include "media/media_video_encode.h"
@@ -1265,7 +1266,8 @@ void ChooseStoryMedia(
 }
 
 bool CanPostStory(not_null<PeerData*> peer) {
-	return peer->canPostStories()
+	return !Nimbo::GetSettings().hideStories.current()
+		&& peer->canPostStories()
 		&& peer->session().appConfig().storiesPostingAvailable();
 }
 

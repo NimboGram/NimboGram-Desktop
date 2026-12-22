@@ -59,6 +59,10 @@ enum class QuickDialogAction;
 } // namespace Controls
 } // namespace Ui
 
+namespace Nimbo {
+class ChatSelection;
+} // namespace Nimbo
+
 namespace Window {
 class SessionController;
 } // namespace Window
@@ -157,6 +161,9 @@ public:
 
 	void clearSelection();
 	[[nodiscard]] bool hasSelection() const;
+	[[nodiscard]] Nimbo::ChatSelection &chatSelection() const {
+		return *_chatSelection;
+	}
 
 	void changeOpenedFolder(Data::Folder *folder);
 	void changeOpenedForum(Data::Forum *forum);
@@ -637,6 +644,7 @@ private:
 	void performDrag();
 
 	const not_null<Window::SessionController*> _controller;
+	const std::unique_ptr<Nimbo::ChatSelection> _chatSelection;
 
 	not_null<IndexedList*> _shownList;
 	FilterId _filterId = 0;

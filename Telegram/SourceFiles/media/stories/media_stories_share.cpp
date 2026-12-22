@@ -27,6 +27,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "history/history_item_helpers.h" // GetErrorForSending.
 #include "lang/lang_keys.h"
 #include "main/main_session.h"
+#include "nimbo/nimbo_ghost.h"
 #include "settings/settings_credits_graphics.h"
 
 namespace Media::Stories {
@@ -132,7 +133,9 @@ namespace Media::Stories {
 		const auto api = &story->session().api();
 		auto &histories = story->owner().histories();
 		for (const auto &thread : result) {
-			const auto action = Api::SendAction(thread, options);
+			auto action = Api::SendAction(thread, options);
+			Nimbo::BeforeSending(action);
+			const auto scheduled = action.options.scheduled;
 			if (!comment.text.isEmpty()) {
 				auto message = Api::MessageToSend(action);
 				message.textWithTags = comment;
@@ -152,7 +155,7 @@ namespace Media::Stories {
 			if (silentPost) {
 				sendFlags |= SendFlag::f_silent;
 			}
-			if (options.scheduled) {
+			if (scheduled) {
 				sendFlags |= SendFlag::f_schedule_date;
 				if (options.scheduleRepeatPeriod) {
 					sendFlags |= SendFlag::f_schedule_repeat_period;
@@ -198,7 +201,7 @@ namespace Media::Stories {
 					MTP_long(randomId),
 					MTPReplyMarkup(),
 					MTPVector<MTPMessageEntity>(),
-					MTP_int(options.scheduled),
+					MTP_int(scheduled),
 					MTP_int(options.scheduleRepeatPeriod),
 					MTP_inputPeerEmpty(),
 					Data::ShortcutIdToMTP(session, options.shortcutId),

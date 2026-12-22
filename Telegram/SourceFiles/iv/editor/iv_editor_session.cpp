@@ -69,6 +69,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "main/main_session.h"
 #include "mainwidget.h"
 #include "mainwindow.h"
+#include "nimbo/nimbo_ghost.h"
 #include "menu/menu_send.h"
 #include "settings/sections/settings_premium.h"
 #include "storage/file_upload.h"
@@ -1354,6 +1355,10 @@ private:
 		}
 		auto action = *_composeAction;
 		action.options = _submitOptions;
+		Nimbo::BeforeSending(
+			action,
+			FlattenRichPageSummary(_submittedPage).text);
+		_submitOptions.scheduled = action.options.scheduled;
 		const auto history = action.history;
 		const auto peer = history->peer;
 		auto flags = NewMessageFlags(peer);

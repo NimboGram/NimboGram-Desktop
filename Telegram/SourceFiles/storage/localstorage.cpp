@@ -18,6 +18,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "data/data_document_media.h"
 #include "data/data_session.h"
 #include "lang/lang_instance.h"
+#include "nimbo/nimbo_settings.h"
 #include "main/main_account.h"
 #include "main/main_domain.h"
 #include "main/main_session.h"
@@ -360,6 +361,20 @@ void start() {
 
 	_basePath = cWorkingDir() + u"tdata/"_q;
 	if (!QDir().exists(_basePath)) QDir().mkpath(_basePath);
+
+	const auto applyDefaultTheme = gsl::finally([] {
+		auto &applied = Nimbo::GetSettings().themeApplied;
+		if (applied.current()) {
+			return;
+		}
+		applied.set(true);
+		if (SettingsKey
+			&& !_themeKeyDay
+			&& !_themeKeyLegacy
+			&& !Window::Theme::IsNightMode()) {
+			Window::Theme::InitializeDefaultDay();
+		}
+	});
 
 	ReadSettingsContext context;
 	FileReadDescriptor settingsData;

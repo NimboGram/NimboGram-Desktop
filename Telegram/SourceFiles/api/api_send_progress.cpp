@@ -14,6 +14,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "data/data_user.h"
 #include "history/history.h"
 #include "main/main_session.h"
+#include "nimbo/nimbo_settings.h"
 
 namespace Api {
 namespace {
@@ -69,6 +70,9 @@ void SendProgressManager::update(
 		|| (peer->isChannel()
 			&& !peer->isMegagroup()
 			&& type != SendProgressType::Speaking)) {
+		return;
+	} else if (type != SendProgressType::Speaking
+		&& Nimbo::GhostActive(Nimbo::GetSettings().ghostTyping)) {
 		return;
 	}
 

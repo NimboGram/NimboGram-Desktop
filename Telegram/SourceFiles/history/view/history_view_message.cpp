@@ -61,6 +61,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "lang/lang_keys.h"
 #include "main/main_session.h"
 #include "mainwidget.h"
+#include "nimbo/nimbo_kept.h"
+#include "nimbo/nimbo_settings.h"
 #include "settings/sections/settings_premium.h"
 #include "ui/text/text_options.h"
 #include "ui/painter.h"
@@ -1841,6 +1843,15 @@ void Message::draw(QPainter &p, PaintContext context) const {
 		: 0;
 	if (selectionTranslation) {
 		p.translate(selectionTranslation, 0);
+	}
+
+	const auto wasOpacity = p.opacity();
+	const auto restoreOpacity = gsl::finally([&] {
+		p.setOpacity(wasOpacity);
+	});
+	if (Nimbo::GetSettings().deletedTranslucent.current()
+		&& Nimbo::IsKeptDeletedView(item)) {
+		p.setOpacity(wasOpacity * 0.6);
 	}
 
 	if (item->hasUnrequestedFactcheck()

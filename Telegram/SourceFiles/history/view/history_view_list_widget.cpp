@@ -6399,6 +6399,11 @@ void ListWidget::refreshAttachmentsAtIndex(int index) {
 		}
 		return index + 1;
 	}();
+	if (_items[from]->isHidden()) {
+		// Nothing is shown above, so the date moves to the next message.
+		updateItemsGeometry();
+		return;
+	}
 	refreshAttachmentsFromTill(from, till);
 }
 

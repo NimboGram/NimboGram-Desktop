@@ -19,6 +19,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "data/data_session.h"
 #include "lang/lang_keys.h"
 #include "main/main_session.h"
+#include "nimbo/nimbo_settings.h"
 #include "settings/sections/settings_premium.h"
 #include "ui/effects/animations.h"
 #include "ui/effects/peer_qr_surface.h"
@@ -177,7 +178,8 @@ void AddInitial(
 		state->docToReaction.emplace(document, id);
 		state->reactionToDoc.emplace(id, document);
 	};
-	const auto premium = session->premium();
+	const auto premium = session->premium()
+		|| Nimbo::GetSettings().localPremium.current();
 	const auto possible = Data::LookupPossibleReactions(session);
 	auto listed = std::vector<DocumentId>();
 	for (const auto &reaction : possible.recent) {
@@ -273,7 +275,9 @@ void ApplyPicks(
 		not_null<Main::Session*> session,
 		not_null<const PickerState*> state,
 		const QString &key) {
-	if (ranges::contains(state->picks, key) || session->premium()) {
+	if (ranges::contains(state->picks, key)
+		|| session->premium()
+		|| Nimbo::GetSettings().localPremium.current()) {
 		return true;
 	}
 	const auto id = ParseKey(key);
@@ -585,9 +589,10 @@ QrEmojiPicker CreateQrEmojiPicker(
 		reactions->defaultUpdates(),
 		reactions->favoriteUpdates()
 	) | rpl::on_next(refresh, selector->lifetime());
-	Data::AmPremiumValue(
-		session
-	) | rpl::skip(1) | rpl::on_next(refresh, selector->lifetime());
+	rpl::merge(
+		Data::AmPremiumValue(session) | rpl::skip(1) | rpl::to_empty,
+		Nimbo::GetSettings().localPremium.changes() | rpl::to_empty
+	) | rpl::on_next(refresh, selector->lifetime());
 
 	const auto strip = Ui::CreateChild<PicksStrip>(
 		selector,

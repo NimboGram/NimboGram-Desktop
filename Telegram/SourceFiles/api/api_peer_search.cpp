@@ -12,6 +12,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "data/data_session.h"
 #include "dialogs/ui/chat_search_in.h" // IsHashOrCashtagSearchQuery
 #include "main/main_session.h"
+#include "nimbo/nimbo_settings.h"
 
 namespace Api {
 namespace {
@@ -55,6 +56,7 @@ void PeerSearch::request(
 	cache.requested = true;
 	cache.result.query = _query;
 	if (_type != Type::WithSponsored
+		|| Nimbo::GetSettings().hideAds.current()
 		|| _query.size() < kMinSponsoredQueryLength) {
 		cache.sponsoredReady = true;
 	} else {
@@ -161,6 +163,9 @@ void PeerSearch::finishSponsored(
 
 void PeerSearch::finish(PeerSearchResult result) {
 	if (const auto onstack = base::take(_callback)) {
+		if (Nimbo::GetSettings().hideAds.current()) {
+			result.sponsored.clear();
+		}
 		onstack(std::move(result));
 	}
 }

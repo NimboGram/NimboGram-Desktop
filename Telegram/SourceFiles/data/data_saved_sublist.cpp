@@ -25,6 +25,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "history/history_item.h"
 #include "history/history_unread_things.h"
 #include "main/main_session.h"
+#include "nimbo/nimbo_ghost.h"
 #include "window/notifications_manager.h"
 
 #include <QtGui/QPainter>
@@ -659,6 +660,15 @@ void SavedSublist::sendReadTillRequest() {
 	api->request(base::take(_readRequestId)).cancel();
 
 	_sentReadTill = computeInboxReadTillFull();
+	const auto history = owningHistory();
+	if (Nimbo::HideRead(history)) {
+		Nimbo::KeepHiddenRead(
+			history,
+			MsgId(),
+			sublistPeer()->id,
+			_sentReadTill);
+		return;
+	}
 	_readRequestId = api->request(MTPmessages_ReadSavedHistory(
 		parentChat->input(),
 		sublistPeer()->input(),
@@ -734,6 +744,15 @@ void SavedSublist::applyMonoforumDialog(
 				data.vread_inbox_max_id().v,
 				data.vunread_count().v);
 		}
+	}
+	const auto hiddenTill = Nimbo::HiddenReadTill(
+		owningHistory(),
+		MsgId(),
+		sublistPeer()->id,
+		data.vread_inbox_max_id().v,
+		data.vtop_message().v);
+	if (hiddenTill) {
+		setInboxReadTill(hiddenTill, 0);
 	}
 	setOutboxReadTill(data.vread_outbox_max_id().v);
 	unreadReactions().setCount(data.vunread_reactions_count().v);

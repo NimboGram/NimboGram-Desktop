@@ -83,6 +83,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "menu/menu_item_rate_transcribe_session.h"
 #include "menu/menu_send.h"
 #include "menu/menu_timecode_action.h"
+#include "nimbo/nimbo_details.h"
+#include "nimbo/nimbo_kept.h"
 #include "settings/sections/settings_premium.h"
 #include "tgw/tgw_log_box.h"
 #include "tgw/tgw_selection.h"
@@ -825,6 +827,7 @@ bool AddReplyToMessageAction(
 	const auto peer = item ? item->history()->peer.get() : nullptr;
 	if (!item
 		|| (!item->isRegular() && !CanReplyToEphemeral(item))
+		|| Nimbo::IsKeptDeleted(item)
 		|| IsAnchoredEphemeral(item)
 		|| (context != Context::History
 			&& context != Context::Replies
@@ -1417,6 +1420,16 @@ void AddMessageActions(
 		AddEphemeralAboutAction(menu, request.item);
 	}
 	AddRescheduleAction(menu, request, list);
+	if (request.selectedItems.empty()) {
+		Nimbo::AddDetailsAction(
+			menu,
+			list->controller()->uiShow(),
+			request.item);
+		Nimbo::AddEditsAction(
+			menu,
+			request.item,
+			list->controller()->uiShow());
+	}
 }
 
 void AddCopyLinkAction(

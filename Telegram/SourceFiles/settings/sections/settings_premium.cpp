@@ -1651,7 +1651,8 @@ void ShowPremium(
 		not_null<Window::SessionController*> controller,
 		const QString &ref) {
 	controller->window().activate();
-	if (!controller->session().premiumPossible()) {
+	if (!controller->session().premium()
+		&& !controller->session().premiumCanBuy()) {
 		controller->show(Box(PremiumUnavailableBox));
 		return;
 	}

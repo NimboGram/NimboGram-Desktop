@@ -27,6 +27,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "history/history_item.h"
 #include "history/history_unread_things.h"
 #include "main/main_session.h"
+#include "nimbo/nimbo_ghost.h"
 #include "ui/text/text_custom_emoji.h"
 #include "ui/text/text_utilities.h"
 
@@ -423,6 +424,15 @@ void ForumTopic::applyTopic(const MTPDforumTopic &data) {
 		_replies->setInboxReadTill(
 			data.vread_inbox_max_id().v,
 			data.vunread_count().v);
+		const auto hiddenTill = Nimbo::HiddenReadTill(
+			owningHistory(),
+			_rootId,
+			PeerId(),
+			data.vread_inbox_max_id().v,
+			data.vtop_message().v);
+		if (hiddenTill) {
+			_replies->setInboxReadTill(hiddenTill, 0);
+		}
 		_replies->setOutboxReadTill(data.vread_outbox_max_id().v);
 		applyTopicTopMessage(data.vtop_message().v);
 		unreadMentions().setCount(data.vunread_mentions_count().v);

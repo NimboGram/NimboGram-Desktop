@@ -94,6 +94,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "lang/lang_keys.h"
 #include "main/main_session.h"
 #include "main/main_session_settings.h"
+#include "nimbo/nimbo_ghost.h"
 #include "media/player/media_player_instance.h"
 #include "menu/menu_timecode_action.h"
 #include "settings/business/settings_quick_replies.h"
@@ -1721,6 +1722,11 @@ void ChatWidget::setupComposeControls() {
 
 	_composeControls->replyToForwardRequests(
 	) | rpl::on_next([=] {
+		if (Nimbo::DelaysSending(_history)) {
+			// A scheduled forward can't be replied to.
+			send({});
+			return;
+		}
 		sendReplyToForward({});
 	}, lifetime());
 
@@ -2894,6 +2900,9 @@ void ChatWidget::sendTextWithTags(
 	if (ephemeral) {
 		_sendPayment.clearRetry();
 	}
+
+	Nimbo::BeforeSending(message);
+	options.scheduled = message.action.options.scheduled;
 
 	const auto nextLocalMessageId = session().data().nextLocalMessageId();
 	const auto hasText = !message.textWithTags.text.trimmed().isEmpty();

@@ -26,6 +26,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "history/history_item_helpers.h"
 #include "lang/lang_keys.h"
 #include "main/main_session.h"
+#include "nimbo/nimbo_settings.h"
 #include "ui/text/format_values.h"
 #include "ui/unread_badge.h"
 
@@ -527,7 +528,8 @@ QString SubItemValue(
 		return {};
 	}
 	case SubItem::Stories: {
-		if (peer->hasActiveStories()) {
+		if (peer->hasActiveStories()
+			&& !Nimbo::GetSettings().hideStories.current()) {
 			if (peer->hasUnreadStories()) {
 				const auto source = peer->owner().stories().source(
 					peer->id);

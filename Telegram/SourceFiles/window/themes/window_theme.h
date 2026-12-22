@@ -95,6 +95,10 @@ void KeepFromEditor(
 	const ParsedTheme &themeParsed,
 	const QImage &background);
 QString NightThemePath();
+QString DayThemePath();
+
+// Loads the default day theme over the classic palette of the first start.
+bool InitializeDefaultDay();
 [[nodiscard]] bool IsNightMode();
 void SetNightModeValue(bool nightMode);
 [[nodiscard]] rpl::producer<bool> IsNightModeValue();

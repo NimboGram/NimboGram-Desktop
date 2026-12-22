@@ -71,6 +71,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "media/audio/media_audio.h"
 #include "menu/menu_ttl_validator.h"
 #include "mtproto/mtproto_config.h"
+#include "nimbo/nimbo_kept.h"
 #include "payments/payments_checkout_process.h" // CheckoutProcess::Start.
 #include "payments/payments_non_panel_process.h" // ProcessNonPanelPaymentFormFactory.
 #include "platform/platform_notifications_manager.h"
@@ -3424,6 +3425,9 @@ void HistoryItem::setRealId(MsgId newId) {
 }
 
 bool HistoryItem::canPin() const {
+	if (Nimbo::IsKeptDeleted(this)) {
+		return false;
+	}
 	if (!isRegular() || isService()) {
 		return false;
 	} else if (const auto m = media(); m && m->call()) {
@@ -3446,6 +3450,9 @@ bool HistoryItem::allowsReschedule() const {
 }
 
 bool HistoryItem::allowsForward() const {
+	if (Nimbo::IsKeptDeleted(this)) {
+		return false;
+	}
 	return !isService()
 		&& (isRegular() || isEphemeral())
 		&& !forbidsForward()
@@ -3482,6 +3489,9 @@ bool HistoryItem::allowsEditMedia() const {
 }
 
 bool HistoryItem::canBeEdited() const {
+	if (Nimbo::IsKeptDeleted(this)) {
+		return false;
+	}
 	if ((!isRegular()
 			&& !isScheduled()
 			&& !isBusinessShortcut()
@@ -3543,6 +3553,8 @@ bool HistoryItem::allowsMediaDownloadControls() const {
 bool HistoryItem::canDelete() const {
 	if (isSponsored()) {
 		return false;
+	} else if (Nimbo::IsKeptDeleted(this)) {
+		return true;
 	} else if (isEphemeral()) {
 		return false;
 	} else if (IsStoryMsgId(id)) {
@@ -3577,6 +3589,9 @@ bool HistoryItem::canDelete() const {
 }
 
 bool HistoryItem::canDeleteForEveryone(TimeId now) const {
+	if (Nimbo::IsKeptDeleted(this)) {
+		return false;
+	}
 	const auto peer = _history->peer;
 	const auto &config = _history->session().serverConfig();
 	const auto messageToMyself = peer->isSelf();
@@ -3624,6 +3639,9 @@ bool HistoryItem::canBeSelected() const {
 }
 
 bool HistoryItem::suggestReport() const {
+	if (Nimbo::IsKeptDeleted(this)) {
+		return false;
+	}
 	if (out() || isService() || !isRegular() || IsAnchoredEphemeral(this)) {
 		return false;
 	} else if (_history->peer->isChannel()) {
@@ -3824,6 +3842,9 @@ void HistoryItem::translationDone(
 }
 
 bool HistoryItem::canReact() const {
+	if (Nimbo::IsKeptDeleted(this)) {
+		return false;
+	}
 	if (!isRegular()) {
 		return false;
 	} else if (isService()) {
@@ -4074,7 +4095,9 @@ crl::time HistoryItem::lastReactionsRefreshTime() const {
 }
 
 bool HistoryItem::hasDirectLink() const {
-	return isRegular() && _history->peer->isChannel();
+	return isRegular()
+		&& _history->peer->isChannel()
+		&& !Nimbo::IsKeptDeleted(this);
 }
 
 bool HistoryItem::changesWallPaper() const {

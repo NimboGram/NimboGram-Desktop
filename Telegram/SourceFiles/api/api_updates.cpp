@@ -68,6 +68,9 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "mtproto/mtp_instance.h"
 #include "mtproto/mtproto_config.h"
 #include "mtproto/mtproto_dc_options.h"
+#include "nimbo/nimbo_details.h"
+#include "nimbo/nimbo_kept.h"
+#include "nimbo/nimbo_settings.h"
 #include "storage/storage_account.h"
 #include "storage/storage_facade.h"
 #include "storage/storage_shared_media.h"
@@ -284,6 +287,13 @@ Updates::Updates(not_null<Main::Session*> session)
 	)).done([=](const MTPupdates_State &result) {
 		stateDone(result);
 	}).send();
+
+	rpl::merge(
+		Nimbo::GetSettings().ghost.changes(),
+		Nimbo::GetSettings().ghostOnline.changes()
+	) | rpl::on_next([=] {
+		updateOnline();
+	}, _lifetime);
 
 	using namespace rpl::mappers;
 	session->changes().peerUpdates(
@@ -1103,6 +1113,9 @@ void Updates::updateOnline(crl::time lastNonIdleTime, bool gotOtherOffline) {
 			Assert(updateIn >= 0);
 		}
 	}
+	if (Nimbo::GhostActive(Nimbo::GetSettings().ghostOnline)) {
+		isOnline = false;
+	}
 	auto ms = crl::now();
 	if (isOnline != _lastWasOnline
 		|| (isOnline && _lastSetOnline + config.onlineUpdatePeriod <= ms)
@@ -1411,6 +1424,11 @@ void Updates::applyUpdateNoPtsCheck(const MTPUpdate &update) {
 			const auto &data = d.vmessage().c_message();
 			if (_session->data().updateExistingMessage(data)) { // already in blocks
 				LOG(("Skipping message, because it is already in blocks!"));
+				if (const auto item = _session->data().message(
+						peerFromMTP(data.vpeer_id()),
+						data.vid().v)) {
+					Nimbo::RememberMessage(item, d.vmessage());
+				}
 				needToAdd = false;
 			}
 			ProcessScheduledMessageWithElapsedTime(_session, needToAdd, data);
@@ -1517,6 +1535,11 @@ void Updates::applyUpdateNoPtsCheck(const MTPUpdate &update) {
 			const auto &data = d.vmessage().c_message();
 			if (_session->data().updateExistingMessage(data)) { // already in blocks
 				LOG(("Skipping message, because it is already in blocks!"));
+				if (const auto item = _session->data().message(
+						peerFromMTP(data.vpeer_id()),
+						data.vid().v)) {
+					Nimbo::RememberMessage(item, d.vmessage());
+				}
 				needToAdd = false;
 			}
 			ProcessScheduledMessageWithElapsedTime(_session, needToAdd, data);
@@ -2226,6 +2249,9 @@ void Updates::feedUpdate(const MTPUpdate &update) {
 	case mtpc_updateUserStatus: {
 		const auto &d = update.c_updateUserStatus();
 		if (const auto user = session().data().userLoaded(d.vuser_id())) {
+			if (d.vstatus().type() == mtpc_userStatusOnline) {
+				Nimbo::NoticeOnline(user);
+			}
 			const auto now = LastseenFromMTP(d.vstatus(), user->lastseen());
 			if (user->updateLastseen(now)) {
 				session().changes().peerUpdated(

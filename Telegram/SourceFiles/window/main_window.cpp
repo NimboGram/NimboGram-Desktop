@@ -25,6 +25,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "main/main_account.h" // Account::sessionValue.
 #include "main/main_domain.h"
 #include "main/main_session.h"
+#include "nimbo/nimbo_settings.h"
 #include "mainwidget.h" // session->content()->windowShown().
 #include "platform/platform_specific.h"
 #include "platform/platform_window_title.h"
@@ -146,13 +147,16 @@ const char kOptionNewWindowsSizeAsFirst[] = "new-windows-size-as-first";
 const char kOptionDisableTouchbar[] = "touchbar-disabled";
 
 const QImage &Logo() {
-	static const auto result = QImage(u":/gui/art/logo_256.png"_q);
-	return result;
+	static const auto day = QImage(u":/gui/art/logo_256.png"_q);
+	static const auto night = QImage(u":/gui/art/logo_night_256.png"_q);
+	return Nimbo::GetSettings().darkIcon.current() ? night : day;
 }
 
 const QImage &LogoNoMargin() {
-	static const auto result = QImage(u":/gui/art/logo_256_no_margin.png"_q);
-	return result;
+	static const auto day = QImage(u":/gui/art/logo_256_no_margin.png"_q);
+	static const auto night = QImage(
+		u":/gui/art/logo_night_256_no_margin.png"_q);
+	return Nimbo::GetSettings().darkIcon.current() ? night : day;
 }
 
 void ConvertIconToBlack(QImage &image) {
@@ -994,7 +998,7 @@ void MainWindow::updateTitle() {
 	const auto key = session ? session->activeChatCurrent() : Dialogs::Key();
 	const auto thread = key ? key.thread() : nullptr;
 	if (!thread || settings.hideChatName) {
-		const auto title = user.isEmpty() ? u"Telegram"_q : user;
+		const auto title = user.isEmpty() ? u"NimboGram"_q : user;
 		setDialogTitle(title + added + suffix, thread);
 		return;
 	}

@@ -32,6 +32,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "lang/lang_keys.h"
 #include "main/main_session.h"
 #include "main/main_session_settings.h"
+#include "nimbo/nimbo_settings.h"
 #include "ui/text/format_values.h" // Ui::FormatPhone
 #include "ui/text/text_utilities.h"
 
@@ -647,12 +648,14 @@ rpl::producer<int> CommonGroupsCountValue(not_null<UserData*> user) {
 rpl::producer<int> SimilarPeersCountValue(
 		not_null<PeerData*> peer) {
 	const auto participants = &peer->session().api().chatParticipants();
-	participants->loadSimilarPeers(peer);
-	return rpl::single(peer) | rpl::then(
-		participants->similarLoaded()
-	) | rpl::filter(
+	return rpl::single(peer) | rpl::then(rpl::merge(
+		participants->similarLoaded(),
+		Nimbo::GetSettings().hideSimilar.changes(
+		) | rpl::map([=] { return peer; })
+	)) | rpl::filter(
 		rpl::mappers::_1 == peer
 	) | rpl::map([=] {
+		participants->loadSimilarPeers(peer);
 		const auto &similar = participants->similar(peer);
 		return int(similar.list.size()) + similar.more;
 	});

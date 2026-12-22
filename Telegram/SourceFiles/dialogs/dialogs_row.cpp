@@ -6,6 +6,8 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "dialogs/dialogs_row.h"
+#include "nimbo/nimbo_settings.h"
+#include "nimbo/nimbo_sky.h"
 
 #include "base/unixtime.h"
 #include "data/data_channel.h"
@@ -470,7 +472,7 @@ void Row::updateCornerBadgeShown(
 		if (hasUnreadBadgesAbove) {
 			return kNoneLayer;
 		} else if (user
-			&& (Data::IsUserOnline(user, now)
+			&& ((Data::IsUserOnline(user, now) && !Nimbo::HaloShown())
 				|| (!insideCommunity && user->linkedCommunityId()))) {
 			return kTopLayer;
 		} else if (channel
@@ -486,7 +488,7 @@ void Row::updateCornerBadgeShown(
 		return kNoneLayer;
 	}();
 	setCornerBadgeShown(nextLayer, std::move(updateCallback));
-	if ((nextLayer == kTopLayer) && user) {
+	if (user && Data::IsUserOnline(user, now)) {
 		peer->owner().watchForOffline(user, now);
 	}
 }
@@ -701,6 +703,21 @@ void Row::paintUserpic(
 		Ui::VideoUserpic *videoUserpic,
 		const Ui::PaintContext &context,
 		bool hasUnreadBadgesAbove) const {
+	const auto halo = gsl::finally([&] {
+		if (peer) {
+			Nimbo::PaintRowHalo(
+				p,
+				_id.history(),
+				peer,
+				QRect(
+					context.st->padding.left(),
+					context.st->padding.top(),
+					context.st->photoSize,
+					context.st->photoSize),
+				context.active,
+				context.now);
+		}
+	});
 	const auto communityChannel = peer ? peer->asChannel() : nullptr;
 	if (communityChannel && communityChannel->isCommunity()) {
 		if (!_communityUserpicEffect) {
@@ -733,10 +750,13 @@ void Row::paintUserpic(
 	const auto cornerBadgeShown = !_cornerBadgeUserpic
 		? _cornerBadgeShown
 		: !_cornerBadgeUserpic->layersManager.isDisplayedNone();
-	const auto storiesPeer = peer
+	const auto hideStories = Nimbo::GetSettings().hideStories.current();
+	const auto storiesPeer = (peer && !hideStories)
 		? ((peer->isUser() || peer->isChannel()) ? peer : nullptr)
 		: nullptr;
-	const auto storiesFolder = peer ? nullptr : _id.folder();
+	const auto storiesFolder = (peer || hideStories)
+		? nullptr
+		: _id.folder();
 	const auto storiesHas = storiesPeer
 		? storiesPeer->hasActiveStories()
 		: storiesFolder

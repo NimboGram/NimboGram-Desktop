@@ -43,7 +43,9 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "main/main_domain.h"
 #include "main/main_session.h"
 #include "main/main_session_settings.h"
+#include "nimbo/nimbo_settings.h"
 #include "menu/menu_checked_action.h"
+#include "nimbo/nimbo_settings_ui.h"
 #include "settings/cloud_password/settings_cloud_password_input.h"
 #include "settings/sections/settings_advanced.h"
 #include "settings/sections/settings_business.h"
@@ -377,6 +379,12 @@ void BuildSectionButtons(SectionBuilder &builder) {
 	}
 
 	builder.addSectionButton({
+		.title = rpl::single(u"NimboGram"_q),
+		.targetSection = Nimbo::SettingsId(),
+		.icon = { &st::menuIconCustomize },
+	});
+
+	builder.addSectionButton({
 		.title = tr::lng_settings_section_notify(),
 		.targetSection = NotificationsId(),
 		.icon = { &st::menuIconNotifications },
@@ -501,9 +509,10 @@ void BuildPremiumSection(SectionBuilder &builder) {
 	const auto controller = builder.controller();
 	const auto showOther = builder.showOther();
 
-	if (!session->premiumPossible()) {
+	if (!session->premium() && !session->premiumCanBuy()) {
 		return;
 	}
+	const auto hideRows = Nimbo::GetSettings().hideSettingsRows.current();
 
 	builder.addDivider();
 	builder.addSkip();
@@ -518,23 +527,25 @@ void BuildPremiumSection(SectionBuilder &builder) {
 		.keywords = { u"subscription"_q },
 	});
 
-	session->credits().load();
-	builder.addPremiumButton({
-		.id = u"main/credits"_q,
-		.title = tr::lng_settings_credits(),
-		.label = session->credits().balanceValue(
-		) | rpl::map([](CreditsAmount c) {
-			return c
-				? Lang::FormatCreditsAmountToShort(c).string
-				: QString();
-		}),
-		.credits = true,
-		.onClick = [=] {
-			controller->setPremiumRef("settings");
-			showOther(CreditsId());
-		},
-		.keywords = { u"stars"_q, u"balance"_q },
-	});
+	if (!hideRows) {
+		session->credits().load();
+		builder.addPremiumButton({
+			.id = u"main/credits"_q,
+			.title = tr::lng_settings_credits(),
+			.label = session->credits().balanceValue(
+			) | rpl::map([](CreditsAmount c) {
+				return c
+					? Lang::FormatCreditsAmountToShort(c).string
+					: QString();
+			}),
+			.credits = true,
+			.onClick = [=] {
+				controller->setPremiumRef("settings");
+				showOther(CreditsId());
+			},
+			.keywords = { u"stars"_q, u"balance"_q },
+		});
+	}
 
 	session->credits().tonLoad();
 	builder.addButton({
@@ -554,15 +565,18 @@ void BuildPremiumSection(SectionBuilder &builder) {
 		) | rpl::map([](CreditsAmount c) { return !c.empty(); }),
 	});
 
-	builder.addButton({
-		.id = u"main/business"_q,
-		.title = tr::lng_business_title(),
-		.icon = { .icon = &st::menuIconShop },
-		.onClick = [=] { showOther(BusinessId()); },
-		.keywords = { u"work"_q, u"company"_q },
-	});
+	if (!hideRows) {
+		builder.addButton({
+			.id = u"main/business"_q,
+			.title = tr::lng_business_title(),
+			.icon = { .icon = &st::menuIconShop },
+			.onClick = [=] { showOther(BusinessId()); },
+			.keywords = { u"work"_q, u"company"_q },
+		});
+	}
 
-	if (session->premiumCanBuy()) {
+	if (session->premiumCanBuy()
+		&& !Nimbo::GetSettings().hideGifts.current()) {
 		builder.addButton({
 			.id = u"main/send-gift"_q,
 			.title = tr::lng_settings_gift_premium(),
@@ -622,6 +636,11 @@ void BuildHelpSection(SectionBuilder &builder) {
 		legend->setClickedCallback([=] {
 			ShowKeysLegend(&controller->window());
 		});
+	}
+
+	if (Nimbo::GetSettings().hideSettingsRows.current()) {
+		builder.addSkip();
+		return;
 	}
 
 	builder.addButton({
